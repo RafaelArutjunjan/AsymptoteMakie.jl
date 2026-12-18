@@ -4,44 +4,25 @@ A [Makie](https://docs.makie.org) backend that saves 3D figures as smooth **geom
 
 AsymptoteMakie is primarily designed to output two kinds of files:
 
-- **Interactive HTML**: a single file that can be rotated and zoomed in any browser, offline and without Julia. Ideal for everyday interactive work.
-- **PDF with embedded 3D model** (PRC or V3D): an exact 3D figure for papers, reports and slides, which can be rotated in Adobe Reader or [other compatible viewers](https://github.com/vectorgraphics/Okular-v3d-Plugins). As a fallback, pdfs viewers without 3D functionality show a rasterized preview image.
-
-<p align="center"><img src="docs/src/assets/readme/surface.png" width="600" alt="A surface with a helix, a legend and a colorbar"></p>
-
-```julia
-using AsymptoteMakie
-
-xs = range(-3, 3, 30)
-fig = Figure(size = (700, 500))
-ax = Axis3(fig[1, 1]; title = "Drag me", zlabel = L"f(x, y)")
-plt = surface!(ax, xs, xs, (x, y) -> 2exp(-x^2 - y^2) * cos(2x); label = "surface")
-ts = range(0, 4pi, 60)
-lines!(ax, 2.5cos.(ts), 2.5sin.(ts), ts ./ 8 .+ 0.3; color = :crimson, linewidth = 4, label = "helix")
-Colorbar(fig[1, 2], plt)
-axislegend(ax)
-
-save("figure.html", fig)   # interactive in the browser
-save("figure.pdf", fig)    # 3D model for Adobe Reader
-save("figure.png", fig)    # bitmap
-```
+- **PDF with embedded 3D model** (PRC or V3D): an exact 3D figure for papers, reports and slides, which can be rotated in Adobe Reader or [other compatible viewers](https://github.com/vectorgraphics/Okular-v3d-Plugins). As a fallback, pdf viewers without 3D functionality show a rasterized preview image.
+- **Interactive HTML**: a single file that can be rotated and zoomed in any browser, offline and without Julia. Better suited for everyday interactive work in IDEs.
 
 ## Why _another_ backend?
 
-**Correct depth in vector output.** [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) writes vector graphics, but draws one plot after the other, so objects that are partly in front
-of each other come out wrong. [GLMakie](https://docs.makie.org/stable/explanations/backends/glmakie) gets them right, but only as pixels. AsymptoteMakie gets them right and keeps the geometry:
+**Correct depth in vector output.** [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) writes vector graphics, but draws one plot after the other, so objects that are partly in front of each other come out wrong. [GLMakie](https://docs.makie.org/stable/explanations/backends/glmakie) gets occlusion right, but only as pixels. AsymptoteMakie gets occlusion right _and_ keeps the geometry:
 
 <p align="center"><img src="docs/src/assets/readme/rings.png" width="840" alt="Two linked rings in CairoMakie, GLMakie and AsymptoteMakie"></p>
 
 **Smooth shapes from few points.** The other backends connect the points of a surface with flat triangles. AsymptoteMakie puts a smooth
-surface through the same points by (opinionated but optional) default. Here is the top of a surface with only 13 × 13 points:
+surface through the same points (by opinionated but optional default). Here is the top of a surface with only 13 × 13 points:
 
 <p align="center"><img src="docs/src/assets/readme/peak-zoom.png" width="840" alt="The top of a coarse surface in CairoMakie, GLMakie and AsymptoteMakie"></p>
 
-**Makie as usual.** Themes, fonts, LaTeX strings, lights, legends and colorbars look like in the other backends. Everything in 2D, such as
-colorbars, legends and 2D axes, is drawn by [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) as vector graphics on top of the 3D view.
+It should be stressed that [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) is unable to represent smooth 2D Bézier patches and therefore fundamentally limited to discretizing surfaces into piecewise flat patches!
 
-[GLMakie](https://docs.makie.org/stable/explanations/backends/glmakie) remains the better choice for very large data and for volume rendering.
+**Makie as usual.** Themes, fonts, LaTeX strings, lights, legends and colorbars look like in the other backends. AsymptoteMakie currently draws everything that is explicitly 2D, such as colorbars, legends and 2D axes through [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) as vector graphics on top of the 3D view.
+
+[GLMakie](https://docs.makie.org/stable/explanations/backends/glmakie) remains the better choice for very large data (i.e. numbers of vertices) and for volume rendering.
 
 ## Installation
 
@@ -80,8 +61,7 @@ record_html(fig, "rotation.html", range(0, 2pi, 60); framerate = 20) do angle
 end
 ```
 
-In VS Code, figures are shown as interactive HTML in the plot pane. Figures without 3D axes are drawn by [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) and can also be saved as
-`.svg` and `.eps`.
+In VS Code, figures are shown as interactive HTML in the plot pane. Figures without 3D axes are drawn through [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) by AsymptoteMakie and can also be saved as `.svg` and `.eps`.
 
 ## Options
 
@@ -111,7 +91,7 @@ Options are passed to `save` or set for all figures with `AsymptoteMakie.activat
 | `contour` of 3D data, `volume` with `algorithm = :iso` | smooth Bézier patches |
 | `heatmap`, `image`, `volumeslices`, `voxels`, textures | one polygon for each pixel or visible side |
 | `Axis3`, `LScene` | any number per figure, each with its own camera; clipping at the axis limits and with `clip_planes` |
-| `Colorbar`, `Legend`, `Axis` and other 2D blocks | drawn by [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) on top of the 3D view; in HTML files, legend entries hide their plots |
+| `Colorbar`, `Legend`, `Axis` and other 2D blocks | drawn through [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) on top of the 3D view; in HTML files, legend entries hide their plots |
 | lights | all of Makie's lights except `EnvironmentLight` in HTML files and bitmaps; ambient and directional light in PDF files |
 
 Recipes built from these work too.
