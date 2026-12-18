@@ -195,7 +195,7 @@ function draw_textured(ctx::Context, plot, polygons::Vector{Vector{TextureVertex
     end
     families = line_families(texture)
     # Without shading, PDF and V3D files need one object for each color
-    single_colors = ctx.format !== :html && !plot_is_lit(plot)
+    single_colors = !has_vertex_colors(ctx) && !plot_is_lit(plot)
     smooth = texture isa ImageTexture && texture.interpolate && !single_colors
     vertices, colors = TextureVertex[], RGBAf[]
     faces, face_colors = GLTriangleFace[], RGBAf[]
@@ -228,7 +228,7 @@ function draw_textured(ctx::Context, plot, polygons::Vector{Vector{TextureVertex
     end
     palette, index, rounded = make_palette(face_colors, MAX_OBJECTS)
     rounded && @warn "AsymptoteMakie has rounded the colors of a texture to $(length(palette)) different colors. " *
-        "PDF, V3D and ASY files need a separate object for each color. HTML files keep all colors."
+        "PDF, V3D and ASY files need a separate object for each color. HTML files and bitmaps keep all colors."
     groups = [Int[] for _ in palette]
     foreach(((i, k),) -> push!(groups[k], i), enumerate(index))
     for (c, group) in zip(palette, groups)

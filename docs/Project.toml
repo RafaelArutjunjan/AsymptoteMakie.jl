@@ -1,0 +1,12 @@
+[deps]
+AsymptoteMakie = "d576a21b-479e-4417-b7e6-410d24b79a73"
+CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+FileIO = "5789e2e9-d7fb-5bc7-8068-2c6fae9b9549"
+GLMakie = "e9467ef8-e4e7-5192-8a1a-b1aee30e663a"
+
+[sources]
+AsymptoteMakie = {path = ".."}
+
+[compat]
+Documenter = "1"

@@ -451,6 +451,11 @@ Base.display(::PlotPane, x) = (PANE[] = sprint(show, MIME("juliavscode/html"), x
         limits!(ax, 0, 1.5, 0, 4, 0, 16)
         @test pieces(fig) == 16
 
+        # The smooth surface next to a step is slightly outside of the limits, which only matters if its points are, too
+        fig, ax, _ = surface(1:6, 1:6, [Float64(x > 3) for x in 1:6, y in 1:6]; axis = (type = Axis3,))
+        limits!(ax, 1, 6, 1, 6, 0, 1)
+        @test pieces(fig) == 25
+
         dots(; kw...) = count_matches(r"dot\("i, source(scatter(Point3f[(0, 0, 0), (1, 1, 1)]; axis = (type = Axis3,), kw...)))
         @test dots() - dots(clip_planes = [Plane3f(Vec3f(1, 0, 0), 0.0f0)]) == 1
     end
@@ -759,6 +764,15 @@ Base.display(::PlotPane, x) = (PANE[] = sprint(show, MIME("juliavscode/html"), x
             scatter!(lit, Point3f(0); color = :red, overdraw = true, markersize = 30)
             update_cam!(lit.scene, Vec3f(4, 0, 0), Vec3f(0), Vec3f(0, 0, 1))
             image = Makie.colorbuffer(lit.scene; px_per_unit = 1)
+            # Asymptote loses a part of large bitmaps if there are more than 1024 materials
+            fig = Figure(; size = (300, 300))
+            image!(LScene(fig[1, 1]; show_axis = false), 0 .. 1, 0 .. 1, [RGBf(i / 50, j / 50, 0) for i in 1:50, j in 1:50])
+            @test count(c -> near(c, RGBf(1, 1, 1)), Makie.colorbuffer(fig; px_per_unit = 8)[1000:1300, 1000:1300]) == 0
+            # a scene with its own background
+            fig = Figure(; size = (200, 200))
+            dark = LScene(fig[1, 1]; show_axis = false, scenekw = (backgroundcolor = :black, clear = true))
+            mesh!(dark, Sphere(Point3f(0), 1.0f0); color = :white)
+            @test extrema(AsymptoteMakie.Colors.red, Makie.colorbuffer(fig; px_per_unit = 1)[60:140, 60:140])[2] > 0.5
             m, n = size(image) .÷ 2
             @test near(image[m, n], RGBf(1, 0, 0))
             @test red(image[m - 40, n]) > 0.5 && red(image[m + 40, n]) < 0.1
@@ -774,6 +788,19 @@ Base.display(::PlotPane, x) = (PANE[] = sprint(show, MIME("juliavscode/html"), x
                     recordframe!(io)
                 end
                 @test startswith(read(path, String), "%PDF")
+            end
+        end
+        @testset "Shading of vertex colors" begin
+            # a mesh with the same color at each vertex looks like one with a single color
+            shape = Makie.GeometryBasics.normal_mesh(Makie.GeometryBasics.Tessellation(Sphere(Point3f(0), 1.0f0), 24))
+            color = RGBf(0.5, 0.6, 0.2)
+            image(c; kw...) = Float64.(AsymptoteMakie.Colors.Gray.(Makie.colorbuffer(
+                scene3d(ax -> mesh!(ax, shape; color = c, kw...)); backend = AsymptoteMakie, px_per_unit = 0.5)))
+            for kw in ((;), (; diffuse = Vec3f(0.3)), (; shading = NoShading))
+                single, several = image(color; kw...), image(fill(color, length(shape.position)); kw...)
+                @test maximum(abs, single - several) < 0.03
+                middle = several[(2end ÷ 5):(3end ÷ 5), (2end ÷ 5):(3end ÷ 5)] # only the sphere
+                @test (maximum(middle) - minimum(middle) > 0.03) == !haskey(kw, :shading)
             end
         end
         @testset "Compressed HTML files" begin
@@ -916,7 +943,7 @@ Base.display(::PlotPane, x) = (PANE[] = sprint(show, MIME("juliavscode/html"), x
                     display(fig; tolerance = 0.3)
                     @test occursin("0.3*Math.hypot(", PANE[])
                     display(fig)
-                    @test occursin("0.25*Math.hypot(", PANE[]) # only for that call
+                    @test occursin("$(AsymptoteMakie.default_config().tolerance[])*Math.hypot(", PANE[]) # only for that call
                 finally
                     popdisplay()
                 end

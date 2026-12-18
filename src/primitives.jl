@@ -87,6 +87,35 @@ void curve(picture pic=currentpicture, path3 g, material m, light light=nolight)
 }
 """
 
+# Asymptote replaces the material of triangles with vertex colors by their mean color, which also changes the shading.
+const COLORED_TRIANGLES_CODE = """
+void coloredtriangles(picture pic=currentpicture, triple[] v, int[][] vi, triple[] n, int[][] ni, material m, pen[] p,
+                      int[][] pi, light light=currentlight) {
+  pic.add(new void(frame f, transform3 t, picture pic, projection P) {
+    triple[] V=t*v;
+    triple[] N=n;
+    int[][] Ni=ni;
+    if(ni.length > 0) {
+      transform3 T=transpose(inverse(shiftless(t)));
+      N=sequence(new triple(int i) {return unit(T*n[i]);},n.length);
+    } else {
+      N=new triple[];
+      Ni=new int[vi.length][3];
+      computeNormals(V,vi,N,Ni);
+    }
+    if(is3D()) {
+      if(prc()) draw(f,V,vi,N,Ni,m,p,pi,light);
+      else {
+        material M=material(m,light);
+        draw(f,V,vi,O,N,Ni,M.p,M.opacity,M.shininess,M.metallic,M.fresnel0,p,pi,Embedded.type);
+      }
+    }
+    if(pic != null) for(int[] vii : vi) for(int i : vii) pic.addPoint(project(V[i],P));
+  },true);
+  for(int[] vii : vi) for(int i : vii) pic.addPoint(v[i]);
+}
+"""
+
 straight_path(points) = join((asy(p) for p in points), "--")
 
 # Unit speed tangent at `b` of the parabola through three points, or `nothing` at corners
@@ -324,7 +353,7 @@ function write_triangles(ctx::Context, plot, points, faces, normals, colors)
         print(io, "pen[] c=")
         print_array(io, "pen", colors)
         opacity = minimum(alpha, colors)
-        print(io, ";\ndraw(v,f,n,nf,", material(ctx, plot, RGBAf(1, 1, 1, opacity); vertex_colors = true), ",c,f,light=", lighting(ctx, plot), ");\n}\n")
+        print(io, ";\ncoloredtriangles(v,f,n,nf,", material(ctx, plot, RGBAf(1, 1, 1, opacity); vertex_colors = true), ",c,f,", lighting(ctx, plot), ");\n}\n")
     end
     return
 end
@@ -514,7 +543,9 @@ function draw_atomic(ctx::Context, plot::Surface)
     colors isa Colorant || (colors = RGBAf.(colors))
     bezier = ctx.config.surface_mode === :bezier
     U, V, W = bezier ? bezier_tangents(P) : (nothing, nothing, nothing)
-    planes, tolerance = clip_planes(ctx, plot), cut_tolerance(ctx)
+    # A smooth surface can be slightly higher than its points. This must not leave holes at the limits of an axis.
+    planes = filter(plane -> any(p -> isfinite_point(p) && above(plane, p) < 0, P), clip_planes(ctx, plot))
+    tolerance = cut_tolerance(ctx)
     io = ctx.io
     print(io, "{\nsurface s;\n")
     for j in 1:(m - 1), i in 1:(n - 1)
@@ -530,6 +561,6 @@ function draw_atomic(ctx::Context, plot::Surface)
         end
     end
     base = colors isa Colorant ? colors : RGBAf(1, 1, 1, minimum(alpha, colors))
-    print(io, "draw(s,", material(ctx, plot, base), ",light=", lighting(ctx, plot), ");\n}\n")
+    print(io, "draw(s,", material(ctx, plot, base; vertex_colors = !(colors isa Colorant)), ",light=", lighting(ctx, plot), ");\n}\n")
     return
 end

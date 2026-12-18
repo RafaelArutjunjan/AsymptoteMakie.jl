@@ -1,6 +1,6 @@
 """
 * `asy = "asy"`: Asymptote executable, as a path or a `Cmd` (e.g. with `addenv`).
-* `tolerance = 0.25`: how far, in screen pixels, curves and surfaces may deviate from their exact shape in
+* `tolerance = 0.5`: how far, in screen pixels, curves and surfaces may deviate from their exact shape in
   HTML files. Smaller values look smoother when zooming but need more triangles, roughly in
   inverse proportion. Asymptote itself uses 0.75.
 * `smooth_lines = 20`: `lines` are drawn as smooth curves through their points, except at corners
@@ -22,8 +22,8 @@
 * `px_per_unit = 2`: resolution of bitmaps, videos and the 3D content of `record_pdf`, as in CairoMakie. A figure with `size = (600, 450)` has 1200×900 pixels.
 * `controls = true`: whether HTML files have a button that resets the view, and plots can be hidden by clicking on
   their entry in a legend.
-* `compress = true`: whether the content of HTML files is compressed, which makes them about 5 to 70 times smaller than
-  with `false` for large plots. It is unpacked once when the file is opened. HTML animations are always compressed.
+* `compress = true`: whether the content of HTML files is compressed, which makes them about 3 to 30 times smaller than
+  with `false`. It is unpacked once when the file is opened. HTML animations are always compressed.
 * `preamble = ""`: extra Asymptote code, inserted after the imports.
 """
 struct ScreenConfig
@@ -58,7 +58,7 @@ struct ScreenConfig
 end
 
 default_config() = Attributes(
-    asy = "asy", tolerance = 0.25, smooth_lines = 20.0, surface_mode = :bezier, specular = 0.0,
+    asy = "asy", tolerance = 0.5, smooth_lines = 20.0, surface_mode = :bezier, specular = 0.0,
     axis_labels = :aligned, max_pixels = 100_000, pdf_mode = :prc, interactive = true, render = 4.0, px_per_unit = 2.0, controls = true, compress = true, preamble = "",
 )
 

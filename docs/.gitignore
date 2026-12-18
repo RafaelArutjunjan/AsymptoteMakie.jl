@@ -1,0 +1,4 @@
+build/
+Manifest.toml
+# the main .gitignore excludes all .js files
+!src/assets/*.js

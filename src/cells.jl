@@ -21,7 +21,7 @@ function draw_facets(ctx::Context, plot, points, polygons, normals, normal_index
     end
     isempty(polygons) && return
     # Without shading, PDF and V3D files need one object for each color
-    if ctx.format !== :html && !plot_is_lit(plot)
+    if !has_vertex_colors(ctx) && !plot_is_lit(plot)
         for (k, color) in enumerate(palette)
             selected = findall(==(k), color_index)
             isempty(selected) || write_facets(ctx, plot, points, polygons[selected], normals, normal_index[selected], [color], ones(Int, length(selected)))
@@ -58,23 +58,27 @@ function write_facets(ctx::Context, plot, points, polygons, normals, normal_inde
     print_array(io, "pen", palette)
     print(io, ";\nint[][] cf=")
     print_array(io, "int[]", face_colors)
-    print(io, ";\ndraw(v,f,n,nf,", material(ctx, plot, RGBAf(1, 1, 1, minimum(alpha, palette)); vertex_colors = true), ",c,cf,light=", lighting(ctx, plot), ");\n}\n")
+    print(io, ";\ncoloredtriangles(v,f,n,nf,", material(ctx, plot, RGBAf(1, 1, 1, minimum(alpha, palette)); vertex_colors = true), ",c,cf,", lighting(ctx, plot), ");\n}\n")
     return
 end
 
 # ---------------------------------------------------------------- heatmap and image
 
+# Whether meshes with several colors can be drawn without shading
+has_vertex_colors(ctx::Context) = ctx.format in (:html, :png)
+
 plot_is_lit(::Union{Heatmap, Image}) = false
 plot_is_lit(plot) = plot.use_shading[]
 lighting(ctx::Context, ::Union{Heatmap, Image}) = unlit(ctx)
 material(ctx::Context, ::Union{Heatmap, Image}, color; vertex_colors = false) =
-    paint(ctx, vertex_colors && has_marks(ctx) ? RGBAf(0, 0, 0, alpha(color)) : color)
+    paint(ctx, vertex_colors && (has_marks(ctx) || makie_shading(ctx)) ? RGBAf(0, 0, 0, alpha(color)) : color)
 
 describe(::Heatmap) = "a heatmap"
 describe(::Image) = "an image"
 
-# The most colors of an image in files that need an object for each of them
-const MAX_OBJECTS = 3000
+# The most colors of an image in files that need an object for each of them. Asymptote loses objects of large bitmaps if there
+# are more than 1024 materials.
+const MAX_OBJECTS = 900
 
 # Asymptote has no textures, so every pixel is a rectangle. Large images are reduced by averaging blocks of pixels.
 function reduce_image(ctx::Context, plot, x, y, colors)
@@ -128,7 +132,7 @@ function draw_atomic(ctx::Context, plot::Union{Heatmap, Image})
     if interpolated
         x, y, colors = smooth_pixels(x, y, colors)
         # Meshes with several colors are always shaded in PDF and V3D files, so small cells are used there
-        if ctx.format !== :html
+        if !has_vertex_colors(ctx)
             colors = [average_color(view(colors, i:(i + 1), j:(j + 1))) for i in 1:(length(x) - 1), j in 1:(length(y) - 1)]
             interpolated = false
         end
@@ -149,9 +153,9 @@ function draw_atomic(ctx::Context, plot::Union{Heatmap, Image})
     cells = filter(c -> alpha(cell_color(c)) > 0, cells)
     isempty(cells) && return
     cell_colors = map(cell_color, cells)
-    palette, color_index, rounded = make_palette(cell_colors, ctx.format === :html ? typemax(Int) : MAX_OBJECTS)
+    palette, color_index, rounded = make_palette(cell_colors, has_vertex_colors(ctx) ? typemax(Int) : MAX_OBJECTS)
     rounded && @warn "AsymptoteMakie has rounded the colors of $(describe(plot)), from $(length(unique(cell_colors))) to " *
-        "$(length(palette)) different colors. PDF, V3D and ASY files need a separate object for each color. HTML files keep all colors."
+        "$(length(palette)) different colors. PDF, V3D and ASY files need a separate object for each color. HTML files and bitmaps keep all colors."
     return draw_facets(ctx, plot, points, cells, [normal], ones(Int, length(cells)), palette, color_index, clip_planes(ctx, plot))
 end
 

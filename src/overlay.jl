@@ -86,7 +86,7 @@ function render_overlay(root::Scene, figlike, scenes::Vector{Scene}, draw)
     scenes_3d = [s for b in blocks_3d(figlike) for s in hidden_scenes(b)]
     drawn = filter(scene -> any(is_screen_plot, scene.plots), scenes)
     filter!(!in(drawn), scenes_3d)
-    changes = Pair{Any, Any}[[s.visible => false for s in scenes_3d]; root.backgroundcolor => RGBAf(1, 1, 1, 0)]
+    changes = Pair{Any, Any}[[s.visible => false for s in scenes_3d]; [s.clear => false for s in scenes_3d]; root.backgroundcolor => RGBAf(1, 1, 1, 0)]
     plots_3d = Plot[p for b in blocks_3d(figlike) for p in hidden_plots(b)]
     for scene in drawn
         push!(changes, scene.clear => false)

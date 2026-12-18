@@ -226,6 +226,7 @@ function material(ctx::Context, plot, color; vertex_colors = false)
     specular = RGBf(clamp.(Vec3d(plot.specular[]), 0, 1)...)
     style = 1 + clamp(backlight, 0, 4) + (plot.use_shading[] ? 0 : 8) + (isnothing(image) ? 0 : 16 * matcap_index(ctx, image))
     shininess = 1 - 1 / (1 + max(Float64(plot.shininess[]), 0.01))
+    vertex_colors && (base = diffuse) # see `DIFFUSE_WEIGHT_CODE`
     return "material($(asy(base))$opacity,$(asy(diffuse)),$(specular_pen(ctx, asy(specular)))," *
         "shininess=$(asy(shininess)),fresnel0=$(asy(-style))$(depth_argument(ctx)))"
 end
@@ -384,12 +385,24 @@ function image_shaders(config::ScreenConfig)
     end
 end
 
+# The factor of diffuse light is stored in the emissive color, but Asymptote removes this from triangles with vertex colors.
+# Objects with vertex colors do not need the diffuse color of their material, so it is stored there.
+const DIFFUSE_WEIGHT_CODE = """
+#ifdef GENERAL
+#define DIFFUSE_WEIGHT (materialIndex < 0 ? m.diffuse.rgb : emissive.rgb)
+#elif defined(COLOR)
+#define DIFFUSE_WEIGHT m.diffuse.rgb
+#else
+#define DIFFUSE_WEIGHT emissive.rgb
+#endif
+"""
+
 function image_shader_patches(config::ScreenConfig, matcaps)
     shading = replace(SHADING_CODE, "LIGHTS" => "lights", "nlights" => "int(nlights)", "MATCAP_FUNCTION" => matcap_shader_code(matcaps))
     shade = config.specular > 0 ? "color += BRDF(viewDir,L)*radiance;" :
-        "if(i == 0u) color=makieShade(EyePosition,viewDir,normal,Diffuse,Specular,Roughness,emissive.rgb,Fresnel0);"
+        "if(i == 0u) color=makieShade(EyePosition,viewDir,normal,Diffuse,Specular,Roughness,DIFFUSE_WEIGHT,Fresnel0);"
     fragment = (
-        "in vec3 Normal;" => "in vec3 Normal;\nin vec3 EyePosition;\nvec3 toEye(vec3 v,float w) {return v;}\n$shading",
+        "in vec3 Normal;" => "in vec3 Normal;\nin vec3 EyePosition;\nvec3 toEye(vec3 v,float w) {return v;}\n$DIFFUSE_WEIGHT_CODE$shading",
         "color += BRDF(viewDir,L)*radiance;" => "if(Roughness == 0.0) color=emissive.rgb+Diffuse; else $shade",
     )
     depth = replace(
@@ -444,7 +457,19 @@ function viewer_shader_patches(config::ScreenConfig)
         "if(i == 0) color=makieShade(EyePosition,viewDir,normal,diffuse.rgb,specular,roughness,emissive.rgb,fresnel0);"
     depth = replace(DEPTH_CODE, "PERSPECTIVE" => "float scale=-length(row);\nif(!orthographic) {$PERSPECTIVE_DEPTH}")
     depth = replace(depth, "{float a" => "{float a", ",scale=" => ";scale=")
+    # see `DIFFUSE_WEIGHT_CODE`, the viewer reads materials in the vertex shader
+    parameters = "  fresnel0=parameters[2];\n#else\n  emissive=Materials[int(materialIndex)].emissive;"
+    weight = """
+    #if nlights > 0
+    #ifdef TRANSPARENT
+      if(materialIndex < 0.0) emissive.rgb=m.diffuse.rgb;
+    #elif defined(COLOR)
+      emissive.rgb=m.diffuse.rgb;
+    #endif
+    #endif
+    """
     return (
+        weight = in_string(parameters) => in_string((config.specular > 0 ? "" : weight) * parameters),
         lighting = "color += BRDF(viewDir,L)*radiance;" => "if(roughness == 0.0) color=emissive.rgb+diffuse.rgb;else $shade",
         shading = "float Roughness2;" => in_string("""
         float Roughness2;
