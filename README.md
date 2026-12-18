@@ -1,12 +1,11 @@
 # AsymptoteMakie.jl
 
-A [Makie](https://docs.makie.org) backend that saves 3D figures as **geometry** instead of pictures, using
-[Asymptote](https://asymptote.sourceforge.io). Surfaces become smooth Bézier patches, spheres stay true spheres and lines become
-smooth curves, so figures stay sharp at any zoom. Two kinds of files are the main result:
+A [Makie](https://docs.makie.org) backend that saves 3D figures as **geometry** instead of pictures, using [Asymptote](https://asymptote.sourceforge.io). Surfaces in 3D become smooth Bézier patches and lines become smooth curves, so figures stay sharp at any zoom.
 
-- **Interactive HTML**: a single file that can be rotated and zoomed in any browser, offline and without Julia. Ideal for everyday work.
-- **PDF with an embedded 3D model** (PRC or V3D): an exact 3D figure for papers, reports and slides, which can be rotated in Adobe
-  Reader. Other viewers show a sharp preview image.
+AsymptoteMakie is primarily designed to output two kinds of files:
+
+- **Interactive HTML**: a single file that can be rotated and zoomed in any browser, offline and without Julia. Ideal for everyday interactive work.
+- **PDF with embedded 3D model** (PRC or V3D): an exact 3D figure for papers, reports and slides, which can be rotated in Adobe Reader or [other compatible viewers](https://github.com/vectorgraphics/Okular-v3d-Plugins). As a fallback, pdfs viewers without 3D functionality show a rasterized preview image.
 
 <p align="center"><img src="docs/src/assets/readme/surface.png" width="600" alt="A surface with a helix, a legend and a colorbar"></p>
 
@@ -27,10 +26,10 @@ save("figure.pdf", fig)    # 3D model for Adobe Reader
 save("figure.png", fig)    # bitmap
 ```
 
-## Why another backend?
+## Why _another_ backend?
 
-**Correct depth in vector output.** CairoMakie writes vector graphics, but draws one plot after the other, so objects that are partly in front
-of each other come out wrong. GLMakie gets them right, but only as pixels. AsymptoteMakie gets them right and keeps the geometry:
+**Correct depth in vector output.** [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) writes vector graphics, but draws one plot after the other, so objects that are partly in front
+of each other come out wrong. [GLMakie](https://docs.makie.org/stable/explanations/backends/glmakie) gets them right, but only as pixels. AsymptoteMakie gets them right and keeps the geometry:
 
 <p align="center"><img src="docs/src/assets/readme/rings.png" width="840" alt="Two linked rings in CairoMakie, GLMakie and AsymptoteMakie"></p>
 
@@ -40,13 +39,13 @@ surface through the same points. Here is the top of a surface with only 13 × 13
 <p align="center"><img src="docs/src/assets/readme/peak-zoom.png" width="840" alt="The top of a coarse surface in CairoMakie, GLMakie and AsymptoteMakie"></p>
 
 **Makie as usual.** Themes, fonts, LaTeX strings, lights, legends and colorbars look like in the other backends. Everything in 2D, such as
-colorbars, legends and 2D axes, is drawn by CairoMakie as vector graphics on top of the 3D view.
+colorbars, legends and 2D axes, is drawn by [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) as vector graphics on top of the 3D view.
 
-GLMakie remains the better choice for interactive work from Julia, for very large data and for volume rendering.
+[GLMakie](https://docs.makie.org/stable/explanations/backends/glmakie) remains the better choice for interactive work from Julia, for very large data and for volume rendering.
 
 ## Installation
 
-The package is not registered yet:
+Currently, the package is not registered, so install it via:
 
 ```julia
 using Pkg
@@ -68,7 +67,7 @@ Asymptote needs a window for bitmaps and PDF files. It stays minimized in the ba
 |---|---|---|
 | `.html` | WebGL page with the whole figure | in any browser |
 | `.pdf` | 3D model (PRC by default, `pdf_mode = :v3d`) and a preview image; 2D parts as vector graphics | in Adobe Reader |
-| `.png`, `.jpg` | bitmap, with `px_per_unit = 2` as in CairoMakie | no |
+| `.png`, `.jpg` | bitmap, with `px_per_unit = 2` as in [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) | no |
 | `.v3d`, `.asy` | Asymptote's 3D format and source code, with `export_asymptote` | with Asymptote |
 | `.mp4`, `.gif`, `.webm`, `.mkv` | videos with `record` | no |
 
@@ -81,7 +80,7 @@ record_html(fig, "rotation.html", range(0, 2pi, 60); framerate = 20) do angle
 end
 ```
 
-In VS Code, figures are shown as interactive HTML in the plot pane. Figures without 3D axes are drawn by CairoMakie and can also be saved as
+In VS Code, figures are shown as interactive HTML in the plot pane. Figures without 3D axes are drawn by [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) and can also be saved as
 `.svg` and `.eps`.
 
 ## Options
@@ -112,7 +111,7 @@ Options are passed to `save` or set for all figures with `AsymptoteMakie.activat
 | `contour` of 3D data, `volume` with `algorithm = :iso` | smooth Bézier patches |
 | `heatmap`, `image`, `volumeslices`, `voxels`, textures | one polygon for each pixel or visible side |
 | `Axis3`, `LScene` | any number per figure, each with its own camera; clipping at the axis limits and with `clip_planes` |
-| `Colorbar`, `Legend`, `Axis` and other 2D blocks | drawn by CairoMakie on top of the 3D view; in HTML files, legend entries hide their plots |
+| `Colorbar`, `Legend`, `Axis` and other 2D blocks | drawn by [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) on top of the 3D view; in HTML files, legend entries hide their plots |
 | lights | all of Makie's lights except `EnvironmentLight` in HTML files and bitmaps; ambient and directional light in PDF files |
 
 Recipes built from these work too.
@@ -120,30 +119,10 @@ Recipes built from these work too.
 ## Limitations
 
 - Everything in an HTML file is computed when it is written: there is no connection to Julia and no sliders except the time slider of animations.
-- `volume` with other algorithms than `:iso` is not supported.
-- 2D content (colorbars, legends, 2D axes) does not rotate, and only legends react to the mouse.
-- Smooth lines and surfaces are a guess between the given points and can overshoot next to sharp steps; use `surface_mode = :linear` or
-  `autosmooth = false` where this matters.
+- `volume` plots are only supported with the `:iso` algorithm.
+- 2D content is rendered via [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) and not exported through Asymptote. However, they also use `autosmooth = true` by default.
+- Smooth lines and surfaces are a guess between the given points and can overshoot next to sharp steps; use `surface_mode = :linear` or `autosmooth = false` where undesirable.
 - Images and heatmaps are reduced to 100,000 pixels (`max_pixels`), and in PDF files to 900 colors, with a warning.
 - Large figures are slow to write: about 15 seconds for a surface of 300 × 300 points.
 
 The documentation describes all [differences to the other backends](docs/src/differences.md) in detail.
-
-## Documentation
-
-The documentation in `docs` has interactive examples of all plot types, a comparison with CairoMakie and GLMakie, and more on PDF files and
-animations. To build it and then open `docs/build/index.html` (about 3 minutes):
-
-```bash
-julia --project=docs -e 'using Pkg; Pkg.instantiate(); include("docs/make.jl")'
-```
-
-## Tests
-
-```bash
-ASY=/path/to/asy julia --project -e 'using Pkg; Pkg.test()'
-```
-
-## License
-
-MIT, see [LICENSE](LICENSE).
