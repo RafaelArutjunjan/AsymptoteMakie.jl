@@ -1,6 +1,6 @@
 """
 * `asy = "asy"`: Asymptote executable, as a path or a `Cmd` (e.g. with `addenv`).
-* `tolerance = 0.5`: how far, in screen pixels, curves and surfaces may deviate from their exact shape in
+* `tolerance = 0.4`: how far, in screen pixels, curves and surfaces may deviate from their exact shape in
   HTML files. Smaller values look smoother when zooming but need more triangles, roughly in
   inverse proportion. Asymptote itself uses 0.75.
 * `autosmooth = true`: `lines` are drawn as smooth curves through their points, both in 3D axes and in everything
@@ -63,7 +63,7 @@ struct ScreenConfig
 end
 
 default_config() = Attributes(
-    asy = "asy", tolerance = 0.5, autosmooth = true, smoothing_angle = 20.0, surface_mode = :bezier, specular = 0.0,
+    asy = "asy", tolerance = 0.4, autosmooth = true, smoothing_angle = 20.0, surface_mode = :bezier, specular = 0.0,
     axis_labels = :aligned, max_pixels = 100_000, pdf_mode = :prc, interactive = true, render = 4.0, px_per_unit = 4.0, controls = true, compress = true, preamble = "",
 )
 
