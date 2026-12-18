@@ -1,0 +1,15 @@
+.asy-figure, .asy-comparison img {background: white; border-radius: 4px;}
+.asy-figure {position: relative; display: block; width: 100%; margin: 1rem 0; overflow: hidden; border: 1px solid rgba(128,128,128,0.35);}
+.asy-figure img, .asy-figure iframe {position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block;}
+.asy-figure .asy-hint {
+  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 3px 12px; border-radius: 12px;
+  font-size: 0.8rem; color: white; background: rgba(40,40,40,0.75); white-space: nowrap;}
+.asy-figure:hover .asy-hint, .asy-figure:focus-visible .asy-hint {background: #4063d8;}
+.asy-comparison {display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 1rem 0;}
+.asy-comparison.two {grid-template-columns: repeat(2, 1fr); max-width: 560px;}
+.asy-comparison div {text-align: center; font-size: 0.85rem; min-width: 0;}
+.asy-comparison img {width: 100%; display: block; border: 1px solid rgba(128,128,128,0.35);}
+.asy-comparison .asy-figure {margin: 0;}
+.asy-comparison .asy-figure img {border: 0;}
+.asy-comparison .asy-hint {font-size: 0.7rem;}
+@media (max-width: 600px) {.asy-comparison, .asy-comparison.two {grid-template-columns: 1fr;}}
