@@ -291,7 +291,10 @@ function render_scenes(root::Scene, figlike, infos::Vector{SceneInfo}, config::S
     return image
 end
 
-function render_bitmap(root::Scene, figlike, config::ScreenConfig, renderer::Renderer)
+render_bitmap(root::Scene, figlike, config::ScreenConfig, renderer::Renderer) =
+    with_smooth_2d(() -> render_figure_bitmap(root, figlike, config, renderer), config)
+
+function render_figure_bitmap(root::Scene, figlike, config::ScreenConfig, renderer::Renderer)
     pixels = config.px_per_unit
     infos = isempty(scene_candidates(root, figlike)) ? SceneInfo[] : select_scenes(root, figlike, nothing)
     image = render_scenes(root, figlike, infos, config, renderer)

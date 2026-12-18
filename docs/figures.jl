@@ -6,7 +6,7 @@ module Figures
 using AsymptoteMakie
 import CairoMakie, GLMakie
 
-export interactive, animation, compare, pdf_figure
+export interactive, animation, compare, pdf_figure, svg_figure
 
 const BUILD = joinpath(@__DIR__, "build")
 const FOLDER = joinpath(BUILD, "figures")
@@ -45,6 +45,17 @@ function interactive(fig, name; index = false, options...)
     save(file("$name.html"), fig; backend = AsymptoteMakie, options...)
     save(file("$name.png"), fig; backend = AsymptoteMakie, options...)
     return HTMLCode(preview(name, size(fig.scene), "Example: $name", "Click to rotate and zoom"; index))
+end
+
+# A 2D figure as an SVG file, which stays sharp when the page is zoomed
+function svg_figure(fig, name; options...)
+    fig = figure(fig)
+    save(file("$name.svg"), fig; backend = AsymptoteMakie, options...)
+    w, h = size(fig.scene)
+    return HTMLCode(
+        "<div class=\"asy-figure\" style=\"aspect-ratio: $w / $h; max-width: $(w)px;\">" *
+        "<img src=\"$(link("$name.svg"))\" alt=\"Example: $name\" loading=\"lazy\"></div>"
+    )
 end
 
 # A preview of a PDF file with 3D content, which is linked for download

@@ -18,7 +18,9 @@ end
 
 Add the current state of the figure to the animation, see [`record_pdf`](@ref).
 """
-function Makie.recordframe!(io::PDFStream)
+Makie.recordframe!(io::PDFStream) = with_smooth_2d(() -> record_pdf_frame!(io), io.config)
+
+function record_pdf_frame!(io::PDFStream)
     (; root, figlike, config, dir) = io
     infos = isempty(scene_candidates(root, figlike)) ? SceneInfo[] : select_scenes(root, figlike, nothing)
     image = nothing

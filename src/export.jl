@@ -339,7 +339,10 @@ function patch_viewer(html::String, ctx::Context)
     return Vector{UInt8}(replace(html, "<script>" => WINDOW_SCRIPT * orientation_script(ctx) * "<script>"; count = 1))
 end
 
-function render(root::Scene, figlike, config::ScreenConfig, format::Symbol; axis = nothing)
+render(root::Scene, figlike, config::ScreenConfig, format::Symbol; axis = nothing) =
+    with_smooth_2d(() -> render_figure(root, figlike, config, format; axis), config)
+
+function render_figure(root::Scene, figlike, config::ScreenConfig, format::Symbol; axis = nothing)
     if isnothing(axis) && format in (:html, :pdf) && isempty(scene_candidates(root, figlike))
         # Without 3D content, there is nothing to rotate. This includes the empty figure that VS Code shows
         # when a script is run line by line, starting with `fig = Figure()`.

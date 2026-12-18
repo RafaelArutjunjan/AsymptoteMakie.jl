@@ -214,7 +214,7 @@ function draw_atomic(ctx::Context, plot::Lines)
     tolerance = 0.01 / view_frame(ctx.info)[4]
     planes = clip_planes(ctx, plot)
     for run in finite_runs(points)
-        ts = line_tangents(points[run], ctx.config.smooth_lines)
+        ts = line_tangents(points[run], smoothing_angle(ctx.config))
         distances = cumsum([0.0; norm.(diff(points[run]))])
         line = LineNode[
             (p = points[i], t = ts[k], s = distances[k], color = getcolor(colors, i), width = at(widths_, i))

@@ -12,7 +12,7 @@ result is a single HTML file that can be rotated and zoomed in any browser, with
 !!! note "2D graphics are drawn by CairoMakie"
     AsymptoteMakie is for **3D axes** (`Axis3` and `LScene`). Everything else in a figure, such as 2D axes, titles, labels, legends and colorbars, is
     drawn by CairoMakie, and a figure without any 3D axis is saved by CairoMakie entirely. It looks exactly as it would with CairoMakie, including its
-    limits. In particular, the smoothing of lines and surfaces described here only applies to plots in 3D axes. The 2D parts of a figure with 3D axes
+    limits. The only exception is that `lines` are smoothed like in 3D axes, see [Lines in 2D axes](@ref). The 2D parts of a figure with 3D axes
     are stored as vector graphics on top of the 3D view.
 
 ```@setup index

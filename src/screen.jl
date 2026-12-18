@@ -65,7 +65,7 @@ function show_flat(screen, io, mime, scene, figure)
     figlike = something(figure, scene)
     isempty(scene_candidates(scene, figlike)) ||
         throw(ArgumentError("AsymptoteMakie cannot write 3D axes to $(mime) files. Use .html, .pdf or .png instead."))
-    write(io, cairo_file(figlike, mime))
+    write(io, with_smooth_2d(() -> cairo_file(figlike, mime), screen.config))
     return screen
 end
 

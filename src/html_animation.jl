@@ -53,7 +53,9 @@ end
 
 Add the current state of the figure to the animation, see [`record_html`](@ref).
 """
-function Makie.recordframe!(io::HTMLStream)
+Makie.recordframe!(io::HTMLStream) = with_smooth_2d(() -> record_html_frame!(io), io.config)
+
+function record_html_frame!(io::HTMLStream)
     (; root, figlike, config) = io
     infos = isempty(scene_candidates(root, figlike)) ? SceneInfo[] : select_scenes(root, figlike, nothing)
     flat = flat_blocks(figlike)

@@ -36,6 +36,19 @@ end
 interactive(fig, "dark") # hide
 ```
 
+Text is drawn from the outlines of the fonts that Makie uses, so any font that works in Makie works here, without LaTeX. LaTeX strings use the
+font of MathTeXEngine. For example, for Fira Sans and Fira Math from TeX Live:
+
+```julia
+fira = "/usr/local/texlive/2025/texmf-dist/fonts/opentype/public"
+Makie.MathTeXEngine.set_texfont_family!(
+    regular = "$fira/fira/FiraSans-Regular.otf", italic = "$fira/fira/FiraSans-Italic.otf",
+    bold = "$fira/fira/FiraSans-Bold.otf", bolditalic = "$fira/fira/FiraSans-BoldItalic.otf",
+    math = "$fira/firamath/FiraMath-Regular.otf",
+)
+set_theme!(fonts = (regular = "Fira Sans", bold = "Fira Sans Bold"))
+```
+
 ## Clipping
 
 As in Makie, an `Axis3` only shows what is inside its limits. `clip_planes` cuts objects anywhere else. Surfaces and solids are cut into pieces

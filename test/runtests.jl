@@ -81,7 +81,7 @@ Base.display(::PlotPane, x) = (PANE[] = sprint(show, MIME("juliavscode/html"), x
         curved(source) = occursin(r"^(draw|curve)\(.*\.\.controls"m, source) # text has curves, too
         fig, = lines(Point3f.(ps))
         @test curved(source(fig))
-        @test !curved(source(fig; smooth_lines = 0))
+        @test !curved(source(fig; autosmooth = false))
         fig, = lines(Point3f.(square))
         @test !curved(source(fig))
 
@@ -701,6 +701,41 @@ Base.display(::PlotPane, x) = (PANE[] = sprint(show, MIME("juliavscode/html"), x
         @test filesize(path) > 0
         @test_throws ArgumentError save(joinpath(dir, "fig.svg"), surface(rand(3, 3); axis = (type = Axis3,)))
         @test_throws ArgumentError save(joinpath(dir, "fig.png"), fig; px_per_unit = 0)
+    end
+
+    @testset "Smooth lines in 2D" begin
+        curves(svg) = count(r" C -?[0-9]", svg)
+        cairo_svg(fig) = sprint((io, x) -> show(io, MIME"image/svg+xml"(), x; backend = AsymptoteMakie.CairoMakie), fig)
+        svg(fig; kw...) = (path = joinpath(mktempdir(), "fig.svg"); save(path, fig; kw...); read(path, String))
+        function figure(n)
+            xs = range(0, 2pi, n)
+            fig = Figure(size = (400, 300))
+            ax = Axis(fig[1, 1])
+            lines!(ax, xs, sin.(xs))
+            lines!(ax, xs, cos.(xs); color = xs, linewidth = 3)   # one gradient per segment
+            stairs!(ax, xs, sin.(xs) ./ 2)                         # corners of 90 degrees
+            return fig
+        end
+        coarse, dense = figure(13), figure(100)
+        @test curves(svg(dense; autosmooth = false)) == curves(cairo_svg(dense))
+        # all 98 inner points of both curves are smooth, the stairs keep their corners
+        @test curves(svg(dense)) >= curves(cairo_svg(dense)) + 2 * 98
+        # the coarse curves turn by up to 58 degrees at some points, which stay corners
+        straight, smooth, smoother = curves(svg(coarse; autosmooth = false)), curves(svg(coarse)), curves(svg(coarse; smoothing_angle = 60))
+        @test straight < smooth < smoother
+        @test smoother >= straight + 2 * 11
+        @test AsymptoteMakie.SMOOTH_2D[] == 0
+        # CairoMakie on its own is not changed
+        @test curves(cairo_svg(dense)) == curves(svg(dense; autosmooth = false))
+        # next to a 3D axis, in the overlay of HTML files
+        xs = range(0, 2pi, 15)
+        surface!(Axis3(dense[1, 2]), xs, xs, (x, y) -> sin(x))
+        config(; kw...) = Makie.merge_screen_config(AsymptoteMakie.ScreenConfig, Dict{Symbol, Any}(kw))
+        overlay(c) = AsymptoteMakie.with_smooth_2d(c) do
+            String(AsymptoteMakie.render_overlay(dense.scene, dense, [content(dense[1, 2]).scene], MIME"image/svg+xml"()))
+        end
+        @test curves(overlay(config())) >= curves(overlay(config(; autosmooth = false))) + 2 * 98
+        @test_throws ArgumentError config(; smoothing_angle = 200)
     end
 
     @testset "Reading images" begin

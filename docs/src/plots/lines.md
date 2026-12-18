@@ -20,6 +20,33 @@ interactive(fig, "knot") # hide
 
 The width of lines is given in pixels, as in Makie. It grows when you zoom in.
 
+### Lines in 2D axes
+
+Lines in 2D axes, legends and colorbars are drawn by CairoMakie, but with the same smooth curves as in 3D. Whether a point is smoothed is
+decided by its angle on the screen: densely sampled data becomes a smooth curve, while coarse data and real corners, such as those of
+`stairs`, keep their straight segments. Here, the Lissajous curve with 80 points is smooth, and the same curve with 12 points is not, as it
+turns by more than 20 degrees at every point:
+
+```@example lines
+fig = Figure(size = (700, 350))
+for (i, n) in enumerate((80, 12))
+    ts = range(0, 2pi, n)
+    ax = Axis(fig[1, i]; aspect = DataAspect(), title = "$n points")
+    lines!(ax, sin.(3ts), sin.(2ts); linewidth = 3, color = ts)
+    stairs!(ax, range(-1, 1, 9), 0.3sin.(1:9) .- 1.4; linewidth = 2)
+end
+svg_figure(fig, "lissajous") # hide
+```
+
+`smoothing_angle` sets the largest turn that is smoothed, and `autosmooth = false` gives straight segments everywhere, as in CairoMakie:
+
+```julia
+save("lissajous.svg", fig; smoothing_angle = 30)
+save("lissajous.svg", fig; autosmooth = false)
+```
+
+The curves are vector graphics in PDF and SVG files. Plots with straight segments only, such as `linesegments`, are not changed.
+
 ## linesegments and stem
 
 ```@example lines

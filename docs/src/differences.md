@@ -9,8 +9,8 @@ import CairoMakie, GLMakie
 
 ## Shapes
 
-These differences are about plots in 3D axes. Plots in 2D axes are drawn by CairoMakie. A `lines` plot in an `Axis` therefore has straight
-segments between its points, and is not smoothed.
+These differences are about plots in 3D axes. Plots in 2D axes are drawn by CairoMakie, except that `lines` are smoothed in the
+same way, see [Lines in 2D axes](@ref).
 
 ### Smooth surfaces can overshoot
 
@@ -33,7 +33,7 @@ compare(step, "step-linear"; backends = (:AsymptoteMakie,), surface_mode = :line
 ### Smooth lines are a guess
 
 `lines` only gets points, so AsymptoteMakie has to decide whether they belong to a curve or a polygon. A turn of up to 20 degrees belongs to a curve, and everything else is a
-corner. `smooth_lines` changes this angle, and `smooth_lines = 0` gives straight segments. From left to right, these polygons turn by 45, 24, and 15
+corner. `smoothing_angle` changes this angle, and `autosmooth = false` gives straight segments. From left to right, these polygons turn by 45, 24, and 15
 degrees at each point. Only the last one becomes a circle:
 
 ```@example differences
