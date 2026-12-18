@@ -17,7 +17,8 @@ import CairoMakie, GLMakie
 | `lines` | straight segments | straight segments | smooth curves |
 | Light is computed | at each vertex | at each pixel | at each pixel |
 | Light sources | directional and ambient | all | all except `EnvironmentLight` |
-| Interactive without Julia | no | no | yes |
+| Interactive without Julia | no | no | yes: HTML, and [3D models in PDF](pdf.md) |
+| 3D model in a PDF document | no, only a flat drawing | no | yes (PRC or V3D) |
 | Reacts to `Observable`s | no | yes | no, but [animations](@ref "HTML animations") |
 | `volume` | no | yes | only `:iso` |
 | 2D figures | yes | yes | yes, by CairoMakie |
@@ -57,7 +58,7 @@ end
 compare(intersection, "intersection") # hide
 ```
 
-GLMakie draws this correctly, too, but only as an image.
+GLMakie draws this correctly of course, but only as a rasterized image.
 
 ## Smooth surfaces
 

@@ -9,6 +9,9 @@ import CairoMakie, GLMakie
 
 ## Shapes
 
+These differences are about plots in 3D axes. Plots in 2D axes are drawn by CairoMakie. A `lines` plot in an `Axis` therefore has straight
+segments between its points, and is not smoothed.
+
 ### Smooth surfaces can overshoot
 
 A smooth surface through a sudden step swings a little beyond it on both sides, like every smooth curve through such points:
@@ -77,6 +80,10 @@ compare(sides, "sides") # hide
 
 Between the points of a `mesh` or `surface`, the **colors** are mixed, as in CairoMakie. GLMakie mixes the **values** and then looks up the color, so more colors of
 the colormap appear. This is only visible for coarse data. If it matters, use more points.
+
+This is also why GLMakie looks different in the step example [above](@ref "Smooth surfaces can overshoot"): across the steep part it
+passes through all the colors between purple and yellow, such as green, while CairoMakie and AsymptoteMakie mix purple and yellow directly. Neither is
+wrong, but the result of GLMakie says more about the data in between.
 
 ```@example differences
 function corners()

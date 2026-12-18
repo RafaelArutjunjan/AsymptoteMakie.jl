@@ -2,8 +2,18 @@
 
 AsymptoteMakie is a backend for [Makie](https://docs.makie.org) that writes 3D figures with
 [Asymptote](https://asymptote.sourceforge.io). Where other backends save a picture from one side, it saves the
-**3D geometry** of a figure. The main
+**3D geometry** of a figure. There are two main results:
+
+- a single **HTML file** that can be rotated and zoomed in any browser, without Julia and without an internet connection, for everyday work;
+- a **PDF file with an embedded 3D model** (PRC or V3D), for papers, reports and slides. In Adobe Reader it can be rotated, and the
+  model is exact, which CairoMakie cannot do for 3D plots. See [3D in PDF documents](pdf.md). The main
 result is a single HTML file that can be rotated and zoomed in any browser, without Julia and without an internet connection.
+
+!!! note "2D graphics are drawn by CairoMakie"
+    AsymptoteMakie is for **3D axes** (`Axis3` and `LScene`). Everything else in a figure, such as 2D axes, titles, labels, legends and colorbars, is
+    drawn by CairoMakie, and a figure without any 3D axis is saved by CairoMakie entirely. It looks exactly as it would with CairoMakie, including its
+    limits. In particular, the smoothing of lines and surfaces described here only applies to plots in 3D axes. The 2D parts of a figure with 3D axes
+    are stored as vector graphics on top of the 3D view.
 
 ```@setup index
 using AsymptoteMakie, Main.Figures
@@ -34,7 +44,7 @@ A click on an entry of the legend hides its plot.
 - **Nearer objects hide those behind them, also in files that are not images.** CairoMakie writes vector graphics, but can only draw one plot
   on top of another.
 - **The light is right.** Every pixel is shaded, with all light sources that GLMakie has except for `EnvironmentLight`.
-- **Files are interactive and self-contained**, both as HTML and as PDF files with 3D content for Adobe Reader.
+- **Interactive and self-contained files**, both as HTML and as [PDF files with an embedded 3D model](pdf.md).
 
 The page [Comparison with other backends](comparison.md) shows this side by side. GLMakie remains the better choice for interactive
 work with Julia, for very large data and for volume rendering. See [When to use something else](@ref).
@@ -75,4 +85,4 @@ In VS Code, figures appear in the plot pane, where they can be rotated. In noteb
 If another backend is loaded as well, `AsymptoteMakie.activate!()` switches back to this one, and
 `save("figure.html", fig; backend = AsymptoteMakie)` uses it for a single file.
 
-Figures without 3D axes are drawn by CairoMakie, so there is no need to switch backends for them.
+Figures without 3D axes are drawn by CairoMakie (see above), so there is no need to switch backends for them.

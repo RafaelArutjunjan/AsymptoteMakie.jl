@@ -19,7 +19,7 @@ them in 3D axes (`Axis3` and `LScene`):
 | [`voxels`](volumes.md) | the visible sides of the cubes |
 | [`Colorbar`, `Legend`, `Label`, `Axis`](axes.md) | vector graphics by CairoMakie, on top of the 3D view |
 
-Many examples on these pages are based on the [documentation of Makie](https://docs.makie.org), which also describes all attributes.
+Every plot on these pages can also be saved as a PDF file with an embedded 3D model, see [3D in PDF documents](@ref). Many examples on these pages are based on the [documentation of Makie](https://docs.makie.org), which also describes all attributes.
 
 Not supported are `volume` with other algorithms than `:iso`, and `EnvironmentLight`. A warning appears whenever something is skipped.
 

@@ -39,6 +39,7 @@ makedocs(;
             "Volumes, voxels and images" => "plots/volumes.md",
             "Axes, legends and lights" => "plots/axes.md",
         ],
+        "3D in PDF documents" => "pdf.md",
         "Saving and animations" => "saving.md",
         "Differences to other backends" => "differences.md",
         "Options and functions" => "api.md",

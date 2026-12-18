@@ -6,7 +6,7 @@ module Figures
 using AsymptoteMakie
 import CairoMakie, GLMakie
 
-export interactive, animation, compare
+export interactive, animation, compare, pdf_figure
 
 const BUILD = joinpath(@__DIR__, "build")
 const FOLDER = joinpath(BUILD, "figures")
@@ -45,6 +45,19 @@ function interactive(fig, name; index = false, options...)
     save(file("$name.html"), fig; backend = AsymptoteMakie, options...)
     save(file("$name.png"), fig; backend = AsymptoteMakie, options...)
     return HTMLCode(preview(name, size(fig.scene), "Example: $name", "Click to rotate and zoom"; index))
+end
+
+# A preview of a PDF file with 3D content, which is linked for download
+function pdf_figure(fig, name; options...)
+    fig = figure(fig)
+    save(file("$name.pdf"), fig; backend = AsymptoteMakie, options...)
+    save(file("$name.png"), fig; backend = AsymptoteMakie, options...)
+    kb = round(Int, filesize(joinpath(FOLDER, "$name.pdf")) / 1000)
+    w, h = size(fig.scene)
+    return HTMLCode(
+        "<a class=\"asy-figure\" style=\"aspect-ratio: $w / $h; max-width: $(w)px;\" href=\"$(link("$name.pdf"))\">" *
+        "<img src=\"$(link("$name.png"))\" alt=\"PDF: $name\" loading=\"lazy\"><span class=\"asy-hint\">Download $name.pdf ($kb kB) and open it in Adobe Reader</span></a>"
+    )
 end
 
 # The same for an animation that was written by `record_html`
