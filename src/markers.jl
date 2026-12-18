@@ -36,7 +36,8 @@ function marker_outline(path::BezierPath)
     return outline
 end
 
-const UNIT_CIRCLE = BezierPath([Makie.EllipticalArc(Point2d(0), 0.5, 0.5, 0, 0, 2pi), Makie.ClosePath()])
+# MoveTo works around https://github.com/MakieOrg/Makie.jl/issues/5372 for compatibility with Makie < v0.24.17.
+const UNIT_CIRCLE = BezierPath([Makie.MoveTo(0.5, 0), Makie.EllipticalArc(Point2d(0), 0.5, 0.5, 0, 0, 2pi), Makie.ClosePath()])
 const UNIT_SQUARE = BezierPath([Makie.MoveTo(-0.5, -0.5), Makie.LineTo(0.5, -0.5), Makie.LineTo(0.5, 0.5), Makie.LineTo(-0.5, 0.5), Makie.ClosePath()])
 
 marker_outline(::Union{Type{<:Circle}, Circle}) = marker_outline(UNIT_CIRCLE)
