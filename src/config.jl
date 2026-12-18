@@ -21,7 +21,8 @@
   stays as it is but is still drawn sharply at every zoom level. This needs a viewer that respects the
   `ReadOnly` flag of PDF annotations. All other files can always be rotated.
 * `render = 4`: resolution (pixels per bp) of the preview image in PDF files.
-* `px_per_unit = 2`: resolution of bitmaps, videos and the 3D content of `record_pdf`, as in CairoMakie. A figure with `size = (600, 450)` has 1200×900 pixels.
+* `px_per_unit = 4`: resolution of bitmaps, videos and the 3D content of `record_pdf`. A figure with `size = (600, 450)` has 2400×1800 pixels.
+  CairoMakie uses 2. Lower values make videos and PDF animations faster to write and smaller.
 * `controls = true`: whether HTML files have a button that resets the view, and plots can be hidden by clicking on
   their entry in a legend.
 * `compress = true`: whether the content of HTML files is compressed, which makes them about 3 to 30 times smaller than
@@ -63,7 +64,7 @@ end
 
 default_config() = Attributes(
     asy = "asy", tolerance = 0.5, autosmooth = true, smoothing_angle = 20.0, surface_mode = :bezier, specular = 0.0,
-    axis_labels = :aligned, max_pixels = 100_000, pdf_mode = :prc, interactive = true, render = 4.0, px_per_unit = 2.0, controls = true, compress = true, preamble = "",
+    axis_labels = :aligned, max_pixels = 100_000, pdf_mode = :prc, interactive = true, render = 4.0, px_per_unit = 4.0, controls = true, compress = true, preamble = "",
 )
 
 # Makie only ships defaults for its own backends, so ours are added at load time.

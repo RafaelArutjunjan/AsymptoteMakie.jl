@@ -43,7 +43,7 @@ figure(x) = x isa Makie.FigureAxisPlot ? x.figure : x
 function interactive(fig, name; index = false, options...)
     fig = figure(fig)
     save(file("$name.html"), fig; backend = AsymptoteMakie, options...)
-    save(file("$name.png"), fig; backend = AsymptoteMakie, options...)
+    save(file("$name.png"), fig; backend = AsymptoteMakie, px_per_unit = 2, options...)
     return HTMLCode(preview(name, size(fig.scene), "Example: $name", "Click to rotate and zoom"; index))
 end
 
@@ -62,7 +62,7 @@ end
 function pdf_figure(fig, name; options...)
     fig = figure(fig)
     save(file("$name.pdf"), fig; backend = AsymptoteMakie, options...)
-    save(file("$name.png"), fig; backend = AsymptoteMakie, options...)
+    save(file("$name.png"), fig; backend = AsymptoteMakie, px_per_unit = 2, options...)
     kb = round(Int, filesize(joinpath(FOLDER, "$name.pdf")) / 1000)
     w, h = size(fig.scene)
     return HTMLCode(
@@ -74,7 +74,7 @@ end
 # The same for an animation that was written by `record_html`
 function animation(fig, path, name)
     mv(path, file("$name.html"))
-    save(file("$name.png"), fig; backend = AsymptoteMakie)
+    save(file("$name.png"), fig; backend = AsymptoteMakie, px_per_unit = 2)
     return HTMLCode(preview(name, size(fig.scene), "Animation: $name", "Click to play"))
 end
 

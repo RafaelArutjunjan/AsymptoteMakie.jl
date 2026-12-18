@@ -68,7 +68,7 @@ The number of 3D axes cannot change, and there are no sliders for other paramete
 
 ## Videos and PDF animations
 
-`record` works as in the other backends, for `.mp4`, `.gif`, `.webm` and `.mkv`. Each frame takes about 0.2 to 0.5 seconds for each 3D axis.
+`record` works as in the other backends, for `.mp4`, `.gif`, `.webm` and `.mkv`. Each frame takes about 1 to 2 seconds for each 3D axis with the default `px_per_unit = 4`, and about 0.2 to 0.5 seconds with `px_per_unit = 2`.
 
 ```julia
 record(fig, "rotation.mp4", range(0, 2pi, 120)) do angle

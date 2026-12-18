@@ -1,6 +1,6 @@
 # AsymptoteMakie.jl
 
-A [Makie](https://docs.makie.org) backend that saves 3D figures as **geometry** instead of pictures, using [Asymptote](https://asymptote.sourceforge.io). Surfaces in 3D become smooth Bézier patches and lines become smooth curves, so figures stay sharp at any zoom.
+A [Makie](https://docs.makie.org) backend that saves 3D figures as smooth **geometry** instead of rasterized images or flat triangulations, using [Asymptote](https://asymptote.sourceforge.io). Surfaces in 3D become smooth Bézier patches and lines become smooth curves, so figures stay sharp at any zoom.
 
 AsymptoteMakie is primarily designed to output two kinds of files:
 
@@ -34,14 +34,14 @@ of each other come out wrong. [GLMakie](https://docs.makie.org/stable/explanatio
 <p align="center"><img src="docs/src/assets/readme/rings.png" width="840" alt="Two linked rings in CairoMakie, GLMakie and AsymptoteMakie"></p>
 
 **Smooth shapes from few points.** The other backends connect the points of a surface with flat triangles. AsymptoteMakie puts a smooth
-surface through the same points. Here is the top of a surface with only 13 × 13 points:
+surface through the same points by (opinionated but optional) default. Here is the top of a surface with only 13 × 13 points:
 
 <p align="center"><img src="docs/src/assets/readme/peak-zoom.png" width="840" alt="The top of a coarse surface in CairoMakie, GLMakie and AsymptoteMakie"></p>
 
 **Makie as usual.** Themes, fonts, LaTeX strings, lights, legends and colorbars look like in the other backends. Everything in 2D, such as
 colorbars, legends and 2D axes, is drawn by [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) as vector graphics on top of the 3D view.
 
-[GLMakie](https://docs.makie.org/stable/explanations/backends/glmakie) remains the better choice for interactive work from Julia, for very large data and for volume rendering.
+[GLMakie](https://docs.makie.org/stable/explanations/backends/glmakie) remains the better choice for very large data and for volume rendering.
 
 ## Installation
 
@@ -66,10 +66,10 @@ Asymptote needs a window for bitmaps and PDF files. It stays minimized in the ba
 | Extension | Content | Interactive |
 |---|---|---|
 | `.html` | WebGL page with the whole figure | in any browser |
-| `.pdf` | 3D model (PRC by default, `pdf_mode = :v3d`) and a preview image; 2D parts as vector graphics | in Adobe Reader |
-| `.png`, `.jpg` | bitmap, with `px_per_unit = 2` as in [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) | no |
+| `.pdf` | 3D model (PRC by default, `pdf_mode = :v3d`) and a preview image; 2D parts as vector graphics | in Adobe Reader or [Okular with plugin](https://github.com/vectorgraphics/Okular-v3d-Plugins) |
 | `.v3d`, `.asy` | Asymptote's 3D format and source code, with `export_asymptote` | with Asymptote |
 | `.mp4`, `.gif`, `.webm`, `.mkv` | videos with `record` | no |
+| `.png`, `.jpg` | bitmap, with `px_per_unit = 4` (4 pixels per unit of the figure size) | no |
 
 Animations can also be written as HTML with `record_html`, which can be rotated while they play and in which everything can change, or as
 PDF with `record_pdf`, for example for slides:
