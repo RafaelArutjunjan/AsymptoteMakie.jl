@@ -1,0 +1,67 @@
+name: Documentation
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "*"
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  # cancel older builds of the same branch or pull request
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    name: Build and deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      actions: write # to clean up old caches
+      contents: write # to push the gh-pages branch
+      pull-requests: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@v4
+
+      # GLMakie and Asymptote draw with OpenGL, here in software (Mesa) on a virtual screen.
+      # Asymptote calls Ghostscript for PDF files.
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb libgl1 libgl1-mesa-dri libglut3.12 libxi6 libxxf86vm1 libxext6 ghostscript
+          # TeX Live's asy asks for libglut.so.3, which newer Ubuntu versions provide as a link to the same library
+          sudo ln -sf libglut.so.3.12 /usr/lib/x86_64-linux-gnu/libglut.so.3
+
+      # Asymptote comes with TeX Live. AsymptoteMakie is developed with Asymptote 3.04, the binary in the final TeX Live 2025.
+      # Older years are only on the historic archive. media9 and ocgx2 embed 3D content in PDF files,
+      # animate and zref are for `record_pdf`.
+      - name: Install TeX Live and Asymptote
+        uses: zauguin/install-texlive@v4
+        with:
+          texlive_version: 2025
+          repository: https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final
+          packages: >
+            scheme-basic collection-latexrecommended asymptote media9 ocgx2 animate zref
+
+      - name: Check Asymptote
+        run: asy -version
+
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: "1"
+
+      - uses: julia-actions/cache@v2
+
+      - name: Install dependencies
+        run: julia --project=docs -e 'using Pkg; Pkg.instantiate()'
+
+      - name: Build and deploy
+        run: xvfb-run -s '-screen 0 1920x1080x24' julia --project=docs docs/make.jl
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DOCUMENTER_KEY: ${{ secrets.DOCUMENTER_KEY }}
