@@ -2,6 +2,8 @@
 
 A [Makie](https://docs.makie.org) backend that saves 3D figures as smooth **geometry** instead of rasterized images or flat triangulations, using [Asymptote](https://asymptote.sourceforge.io). Surfaces in 3D become smooth Bézier patches and lines become smooth curves, so figures stay sharp at any zoom.
 
+[![Documentation](https://img.shields.io/badge/docs-dev-blue.svg)](https://RafaelArutjunjan.github.io/AsymptoteMakie.jl/dev)
+
 AsymptoteMakie is primarily designed to output two kinds of files:
 
 - **PDF with embedded 3D model** (PRC or V3D): an exact 3D figure for papers, reports and slides, which can be rotated in Adobe Reader or [other compatible viewers](https://github.com/vectorgraphics/Okular-v3d-Plugins). As a fallback, pdf viewers without 3D functionality show a rasterized preview image.
@@ -94,7 +96,7 @@ Options are passed to `save` or set for all figures with `AsymptoteMakie.activat
 | `Colorbar`, `Legend`, `Axis` and other 2D blocks | drawn through [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) on top of the 3D view; in HTML files, legend entries hide their plots |
 | lights | all of Makie's lights except `EnvironmentLight` in HTML files and bitmaps; ambient and directional light in PDF files |
 
-Recipes built from these work too.
+Recipes built from these work too. The [documentation](https://RafaelArutjunjan.github.io/AsymptoteMakie.jl/dev/plots/overview/) shows each plot type as an interactive figure next to its code.
 
 ## Limitations
 
@@ -105,4 +107,4 @@ Recipes built from these work too.
 - Images and heatmaps are reduced to 100,000 pixels (`max_pixels`), and in PDF files to 900 colors, with a warning.
 - Large figures are slow to write: about 15 seconds for a surface of 300 × 300 points.
 
-The documentation describes all [differences to the other backends](docs/src/differences.md) in detail.
+The documentation describes all [differences to the other backends](https://RafaelArutjunjan.github.io/AsymptoteMakie.jl/dev/differences/) in detail.
