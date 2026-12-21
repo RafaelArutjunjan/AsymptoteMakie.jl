@@ -9,12 +9,12 @@ AsymptoteMakie is primarily designed to output two kinds of files:
 
 ## Why _another_ backend?
 
-**Correct depth in vector output.** [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) writes vector graphics, but draws one plot after the other, so objects that are partly in front of each other come out wrong. [GLMakie](https://docs.makie.org/stable/explanations/backends/glmakie) gets occlusion right, but only as pixels. AsymptoteMakie gets occlusion right _and_ keeps the geometry:
+**Correct depth in vector output.** [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) writes vector graphics, but draws one plot after the other, so objects that are partly in front of each other come out wrong. [GLMakie](https://docs.makie.org/stable/explanations/backends/glmakie) gets occlusion right, but only as pixels. AsymptoteMakie gets occlusion right _and_ keeps the vector geometry:
 
 <p align="center"><img src="docs/src/assets/readme/rings.png" width="840" alt="Two linked rings in CairoMakie, GLMakie and AsymptoteMakie"></p>
 
 **Smooth shapes from few points.** The other backends connect the points of a surface with flat triangles. AsymptoteMakie puts a smooth
-surface through the same points (by opinionated but optional default). Here is the top of a surface with only 13 × 13 points:
+surface through the same points (as an opinionated but optional default). Here is the top of a surface with only 13 × 13 points:
 
 <p align="center"><img src="docs/src/assets/readme/peak-zoom.png" width="840" alt="The top of a coarse surface in CairoMakie, GLMakie and AsymptoteMakie"></p>
 
