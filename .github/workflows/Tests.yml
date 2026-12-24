@@ -1,0 +1,71 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "*"
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  # cancel older runs of the same branch or pull request
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Julia ${{ matrix.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      actions: write # to clean up old caches
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        version:
+          - "1.10" # the oldest supported version
+          - "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      # The same setup as in Documentation.yml: Asymptote draws with OpenGL, here in software (Mesa) on a virtual screen.
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb libgl1 libgl1-mesa-dri libglut3.12 libxi6 libxxf86vm1 libxext6 ghostscript
+          # TeX Live's asy asks for libglut.so.3, which newer Ubuntu versions provide as a link to the same library
+          sudo ln -sf libglut.so.3.12 /usr/lib/x86_64-linux-gnu/libglut.so.3
+
+      - name: Install TeX Live and Asymptote
+        uses: zauguin/install-texlive@v4
+        with:
+          texlive_version: 2025
+          repository: https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final
+          packages: >
+            scheme-basic collection-latexrecommended asymptote media9 ocgx2 animate zref
+
+      # The tests skip everything that needs one of these if it is missing, so fail here instead
+      - name: Check external programs
+        run: |
+          asy --version
+          pdflatex --version
+          node --version
+
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: ${{ matrix.version }}
+
+      - uses: julia-actions/cache@v2
+
+      - name: Install dependencies
+        run: julia --project=. -e 'using Pkg; Pkg.instantiate()'
+
+      - name: Run the tests
+        run: xvfb-run -s '-screen 0 1920x1080x24' julia --project=. -e 'using Pkg; Pkg.test()'

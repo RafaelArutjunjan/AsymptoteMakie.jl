@@ -6,7 +6,7 @@ A [Makie](https://docs.makie.org) backend that saves 3D figures as smooth **geom
 
 AsymptoteMakie is primarily designed to output two kinds of files:
 
-- **PDF with embedded 3D model** (PRC or V3D): an exact 3D figure for papers, reports and slides, which can be rotated in Adobe Reader or [other compatible viewers](https://github.com/vectorgraphics/Okular-v3d-Plugins). As a fallback, pdf viewers without 3D functionality show a rasterized preview image.
+- **PDF with embedded 3D model** (PRC or V3D): an exact 3D figure for papers, reports and slides, which can be rotated in Adobe Reader (PRC) or [Okular with a plugin](https://github.com/vectorgraphics/Okular-v3d-Plugins) (V3D). With PRC, pdf viewers without 3D functionality show a rasterized preview image instead. With V3D, they leave the 3D view empty. See [which format to choose](https://RafaelArutjunjan.github.io/AsymptoteMakie.jl/dev/pdf/).
 - **Interactive HTML**: a single file that can be rotated and zoomed in any browser, offline and without Julia. Better suited for everyday interactive work in IDEs.
 
 ## Why _another_ backend?
@@ -49,7 +49,7 @@ Asymptote needs a window for bitmaps and PDF files. It stays minimized in the ba
 | Extension | Content | Interactive |
 |---|---|---|
 | `.html` | WebGL page with the whole figure | in any browser |
-| `.pdf` | 3D model (PRC by default, `pdf_mode = :v3d`) and a preview image; 2D parts as vector graphics | in Adobe Reader or [Okular with plugin](https://github.com/vectorgraphics/Okular-v3d-Plugins) |
+| `.pdf` | 3D model (PRC with a preview image by default, or `pdf_mode = :v3d`); 2D parts as vector graphics | PRC in Adobe Reader, V3D in [Okular with a plugin](https://github.com/vectorgraphics/Okular-v3d-Plugins) |
 | `.v3d`, `.asy` | Asymptote's 3D format and source code, with `export_asymptote` | with Asymptote |
 | `.mp4`, `.gif`, `.webm`, `.mkv` | videos with `record` | no |
 | `.png`, `.jpg` | bitmap, with `px_per_unit = 4` (4 pixels per unit of the figure size) | no |
@@ -71,11 +71,11 @@ Options are passed to `save` or set for all figures with `AsymptoteMakie.activat
 
 | Option | Default | Meaning |
 |---|---|---|
-| `tolerance` | `0.5` | how far, in pixels, curves and surfaces in HTML files may deviate from their exact shape; lower it if you see corners |
+| `tolerance` | `0.4` | how far, in pixels, curves and surfaces in HTML files may deviate from their exact shape; lower it if you see corners |
 | `autosmooth` | `true` | draw `lines` as smooth curves through their points, in 3D and in 2D axes |
 | `smoothing_angle` | `20` | points where a line turns by more than this many degrees stay corners, so coarse data keeps its straight segments |
 | `surface_mode` | `:bezier` | `:linear` for flat-sided patches that never overshoot the data |
-| `pdf_mode` | `:prc` | 3D format in PDF files: `:prc` for Adobe Reader, `:v3d` for Asymptote's viewers |
+| `pdf_mode` | `:prc` | 3D format in PDF files: `:prc` for Adobe Reader, `:v3d` for Okular with a plugin |
 | `specular` | `0` | glossy highlights, for example `0.25`; `0` shades like Makie |
 | `compress` | `true` | compress the content of HTML files, which are then about 3 to 30 times smaller and open faster |
 | `controls` | `true` | reset button and clickable legend entries in HTML files |
@@ -94,7 +94,7 @@ Options are passed to `save` or set for all figures with `AsymptoteMakie.activat
 | `heatmap`, `image`, `volumeslices`, `voxels`, textures | one polygon for each pixel or visible side |
 | `Axis3`, `LScene` | any number per figure, each with its own camera; clipping at the axis limits and with `clip_planes` |
 | `Colorbar`, `Legend`, `Axis` and other 2D blocks | drawn through [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) on top of the 3D view; in HTML files, legend entries hide their plots |
-| lights | all of Makie's lights except `EnvironmentLight` in HTML files and bitmaps; ambient and directional light in PDF files |
+| lights | all of Makie's lights except `EnvironmentLight` in HTML files and bitmaps; only ambient and directional light in PDF files or with `specular > 0` |
 
 Recipes built from these work too. The [documentation](https://RafaelArutjunjan.github.io/AsymptoteMakie.jl/dev/plots/overview/) shows each plot type as an interactive figure next to its code.
 

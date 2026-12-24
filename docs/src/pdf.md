@@ -27,22 +27,58 @@ save("figure.pdf", fig)                      # 3D model in the PRC format
 save("figure.pdf", fig; pdf_mode = :v3d)     # 3D model in the V3D format
 ```
 
-## PRC and V3D
+## Which format to choose
 
-| | `pdf_mode = :prc` (default) | `pdf_mode = :v3d` |
+- **For files that others will open, use PRC**, the default. It can be rotated in Adobe Reader, and shows an image everywhere else.
+- **For your own work with a special viewer, use V3D** and Okular with a plugin, see [below](@ref "Viewing V3D files in Okular"). This is the best way to view
+  3D figures in PDF files on Linux, where there is no current version of Adobe Reader.
+- **For interactive figures without any special viewer**, use [HTML files](saving.md) instead.
+
+| Viewer | `pdf_mode = :prc` (default) | `pdf_mode = :v3d` |
 |---|---|---|
-| Viewer | Adobe Reader and Acrobat | only viewers that support V3D, such as Asymptote's own |
-| Surfaces | exact Bézier patches | exact Bézier patches |
-| Size | larger | about a quarter of it |
-| Preview for other viewers | image of the 3D axes | image of the 3D axes |
+| Adobe Reader and Acrobat on Windows and macOS | can be rotated and zoomed, after 3D content was allowed | not supported |
+| Okular with the V3D plugin | preview image | can be rotated and zoomed |
+| Browsers and most other viewers | preview image | **empty space** instead of the 3D axes |
 
-PRC is the format that Adobe's viewers know, so it is the right choice for documents that others will open. V3D is Asymptote's own format. It is more
-compact and also written by `export_asymptote("figure.v3d", fig)`.
+In all of them, everything that is not a 3D axis, such as titles, legends and colorbars, is shown as vector graphics.
 
-## What other viewers show
+The two formats also store different things:
 
-Browsers and most other PDF viewers do not know 3D content. They show the **preview image**, which Asymptote draws with `render = 4` pixels per point
-(576 dots per inch) by default. It is sharp, but a picture. Everything that is not a 3D axis, such as titles, legends and colorbars, is vector graphics in any case.
+| | PRC | V3D |
+|---|---|---|
+| Shape of surfaces | exact Bézier patches | exact Bézier patches |
+| Colors of a `surface` | one color for each patch, the mean of its corners | smooth transitions between the points |
+| Preview image | yes, with the resolution `render` | no |
+| Rotation can be turned off | no | yes, with `interactive = false` |
+
+With PRC, a surface with few points and a colormap can therefore look like a mosaic of patches once the 3D view is activated, although the
+preview image is smooth. More points make this less visible. This is a limit of the format, see the
+[manual of Asymptote](https://asymptote.sourceforge.io/doc/three.html), which calls PRC a legacy format. V3D files of small figures are much smaller, as they have no preview image.
+
+### Adobe Reader
+
+Adobe Reader does not show 3D content at once, for security reasons. Click on the figure and allow 3D content for the document, or allow it
+for all documents in the preferences under *Multimedia & 3D*. AsymptoteMakie is developed on Linux, where this could not be tested.
+
+### Viewing V3D files in Okular
+
+[Okular](https://okular.kde.org) can show V3D models inside of PDF files with the [V3D plugin](https://github.com/vectorgraphics/Okular-v3d-Plugins) of the Asymptote developers. The plugin
+has to match the version of Okular.
+
+The branch [`feature/dev` of this fork](https://github.com/RafaelArutjunjan/Okular-v3d-Plugins/tree/feature/dev) is recommended, which currently gives the best results outside of Adobe Reader. Compared with the original plugin, it
+
+- draws smooth edges instead of jagged ones,
+- rotates figures faster when they are zoomed in,
+- fixes meshes that were drawn in black,
+- respects `interactive = false`, which keeps the view fixed but still draws it sharply at every zoom,
+- plays the animations of [`record_pdf`](@ref) more smoothly.
+
+The branch has to be built from source, with the versions 25.12 and 26.04 of Okular. Its README describes the steps.
+
+### Preview image
+
+Browsers and most other viewers do not know 3D content. For PRC files, they show the **preview image**, which Asymptote draws with `render = 4` pixels per point
+(576 dots per inch) by default. It is sharp, but a picture, and makes up most of the size of small files. A lower value of `render` makes them smaller.
 
 !!! warning "Including the file in a LaTeX document"
     A PDF file with a 3D model keeps it when it is opened directly. If it is included in another document with `\includegraphics` or `\includepdf`,

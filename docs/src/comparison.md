@@ -16,7 +16,7 @@ import CairoMakie, GLMakie
 | Spheres, cylinders, cones | triangles | triangles | true shape |
 | `lines` | straight segments | straight segments | smooth curves |
 | Light is computed | at each vertex | at each pixel | at each pixel |
-| Light sources | directional and ambient | all | all except `EnvironmentLight` |
+| Light sources | directional and ambient | all | all except `EnvironmentLight`; only directional and ambient in PDF files or with `specular > 0` |
 | Interactive without Julia | no | no | yes: HTML, and [3D models in PDF](pdf.md) |
 | 3D model in a PDF document | no, only a flat drawing | no | yes (PRC or V3D) |
 | Reacts to `Observable`s | no | yes | no, but [animations](@ref "HTML animations") |
@@ -197,8 +197,8 @@ Markdown.parse(join([ # hide
 - **AsymptoteMakie** writes the 3D objects themselves. In HTML files, the browser draws them again for every view.
 
 !!! note "PDF files and vector graphics"
-    The 3D content of a PDF file from AsymptoteMakie is only visible in viewers that support it, such as Adobe Reader. All others show
-    an **image** of the 3D axes, with 576 dots per inch by default (see `render` in the [options](api.md)). Titles, colorbars, legends and 2D axes are always
+    The 3D content of a PDF file from AsymptoteMakie is only visible in viewers that support it, such as Adobe Reader. With the default
+    `pdf_mode = :prc`, all others show an **image** of the 3D axes, with 576 dots per inch by default (see `render` in the [options](api.md)). Titles, colorbars, legends and 2D axes are always
     vector graphics. If you need a 3D plot as vector graphics for every viewer, or an SVG file, use CairoMakie and accept its limits from above.
 
 ## When to use something else

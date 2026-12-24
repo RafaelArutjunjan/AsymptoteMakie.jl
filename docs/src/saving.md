@@ -11,7 +11,7 @@ cd(mktempdir())
 |---|---|---|
 | `.html` | self-contained page with everything | in every browser |
 | `.pdf` | 3D model in the PRC format, and an image of it for other viewers | in Adobe Reader |
-| `.pdf` with `pdf_mode = :v3d` | 3D content in the V3D format | in Asymptote's viewer |
+| `.pdf` with `pdf_mode = :v3d` | 3D model in the V3D format, without an image for other viewers | in [Okular with a plugin](https://github.com/vectorgraphics/Okular-v3d-Plugins) |
 | `.png`, `.jpg` | image | |
 | `.svg`, `.eps` | vector graphics, only for figures without 3D axes | |
 | `.v3d`, `.asy` with [`export_asymptote`](@ref) | one 3D axis without 2D content, for Asymptote | in Asymptote's viewer |
@@ -40,8 +40,8 @@ If a large figure rotates slowly, use a larger one. The content is compressed. F
 
 ### PDF files
 
-See [3D in PDF documents](pdf.md) for an example and for what to expect from other viewers. Adobe Reader asks for permission before it shows 3D content. Other viewers show the image, whose resolution is set by `render`. With
-`pdf_mode = :v3d` and `interactive = false`, the view cannot be rotated, but is still drawn sharply at any zoom by Asymptote's viewer.
+See [3D in PDF documents](pdf.md) for an example and for what to expect from other viewers. Adobe Reader asks for permission before it shows 3D content. Other viewers show the image, whose resolution is set by `render`. Files with `pdf_mode = :v3d` have no such image. With
+`pdf_mode = :v3d` and `interactive = false`, the view cannot be rotated, but is still drawn sharply at any zoom by viewers that support V3D.
 
 ## HTML animations
 

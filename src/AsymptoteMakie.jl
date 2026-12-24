@@ -1,8 +1,9 @@
 """
 AsymptoteMakie: a Makie backend that writes 3D scenes as Asymptote code.
 
-The main target is interactive WebGL HTML. `surface` plots become smooth bicubic
-Bézier patches and spheres stay true spheres, so they remain smooth at any zoom.
+The two main results are PDF files with an embedded 3D model and interactive HTML files.
+`surface` plots become smooth bicubic Bézier patches and spheres stay true spheres, so
+they remain smooth at any zoom.
 """
 module AsymptoteMakie
 

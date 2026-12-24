@@ -16,11 +16,12 @@
   to the axis. Labels cannot follow the view in PDF and V3D files, where they are always embedded.
 * `max_pixels = 100_000`: images and heatmaps with more pixels are reduced to this size. Every pixel is drawn
   as a rectangle, so large values lead to large files.
-* `pdf_mode = :prc`: 3D format embedded in PDF files, `:prc` (Adobe Reader) or `:v3d`.
+* `pdf_mode = :prc`: 3D format embedded in PDF files, `:prc` (Adobe Reader, and an image in other viewers) or
+  `:v3d` (Okular with a plugin, and nothing in other viewers).
 * `interactive = true`: whether the 3D view in PDF files with `pdf_mode = :v3d` can be rotated. With `false`, it
   stays as it is but is still drawn sharply at every zoom level. This needs a viewer that respects the
   `ReadOnly` flag of PDF annotations. All other files can always be rotated.
-* `render = 4`: resolution (pixels per bp) of the preview image in PDF files.
+* `render = 4`: resolution (pixels per bp) of the preview image in PDF files with `pdf_mode = :prc`.
 * `px_per_unit = 4`: resolution of bitmaps, videos and the 3D content of `record_pdf`. A figure with `size = (600, 450)` has 2400×1800 pixels.
   CairoMakie uses 2. Lower values make videos and PDF animations faster to write and smaller.
 * `controls = true`: whether HTML files have a button that resets the view, and plots can be hidden by clicking on

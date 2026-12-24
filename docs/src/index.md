@@ -6,8 +6,7 @@ AsymptoteMakie is a backend for [Makie](https://docs.makie.org) that writes 3D f
 
 - a single **HTML file** that can be rotated and zoomed in any browser, without Julia and without an internet connection, for everyday work;
 - a **PDF file with an embedded 3D model** (PRC or V3D), for papers, reports and slides. In Adobe Reader it can be rotated, and the
-  model is exact, which CairoMakie cannot do for 3D plots. See [3D in PDF documents](pdf.md). The main
-result is a single HTML file that can be rotated and zoomed in any browser, without Julia and without an internet connection.
+  model is exact, which CairoMakie cannot do for 3D plots. See [3D in PDF documents](pdf.md).
 
 !!! note "2D graphics are drawn by CairoMakie"
     AsymptoteMakie is for **3D axes** (`Axis3` and `LScene`). Everything else in a figure, such as 2D axes, titles, labels, legends and colorbars, is
