@@ -36,10 +36,11 @@ jobs:
           - version: "1"
             texlive: 2025
             repository: https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final
-          # Asymptote 3.09. Once there is a TeX Live 2027, this one moves to the historic archive like above.
+          # Asymptote 3.09, from a copy that never changes. mirrors.ctan.org uses a different mirror for each file, and
+          # the signature is wrong if they are not equally up to date.
           - version: "1"
             texlive: 2026
-            repository: https://mirrors.ctan.org/systems/texlive/tlnet
+            repository: https://www.texlive.info/tlnet-archive/2026/12/20/tlnet
     steps:
       - uses: actions/checkout@v4
 

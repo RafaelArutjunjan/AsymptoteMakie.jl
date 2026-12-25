@@ -102,7 +102,7 @@ Recipes built from these work too. The [documentation](https://RafaelArutjunjan.
 
 - Everything in an HTML file is computed when it is written: there is no connection to Julia and no sliders except the time slider of animations.
 - `volume` plots are only supported with the `:iso` algorithm.
-- 2D content is rendered via [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) and not exported through Asymptote. However, they also use `autosmooth = true` by default.
+- 2D content is rendered via [CairoMakie](https://docs.makie.org/stable/explanations/backends/cairomakie) and not exported through Asymptote. However, 2D content (lines in particular) also uses `autosmooth = true` by default.
 - Smooth lines and surfaces are a guess between the given points and can overshoot next to sharp steps; use `surface_mode = :linear` or `autosmooth = false` where undesirable.
 - Images and heatmaps are reduced to 100,000 pixels (`max_pixels`), and in PDF files to 900 colors, with a warning.
 - Large figures are slow to write: about 15 seconds for a surface of 300 × 300 points.
