@@ -26,7 +26,7 @@ const NEAREST = 0.01
 # Asymptote usually fits the image to everything that is drawn. Here, it only contains the viewport of the scene, seen by
 # the same camera as in Makie. `unit` is the length of one unit in bp, and `offset` the position of the camera's
 # target relative to the middle of the image, divided by its size.
-const IMAGE_CODE = """
+image_code(config::ScreenConfig) = """
 void image(string name, real width, real height, real unit, pair offset) {
   transform3 t=scale3(unit);
   projection P=t*currentprojection;
@@ -53,7 +53,7 @@ void image(string name, real width, real height, real unit, pair offset) {
       if(L.diffuse[i+2][0] >= 2) L.position[i] += (offset.x*width-target.x,offset.y*height-target.y,0);
   shipout3(name,f,"eps",width,height,P.infinity ? 0 : 2*aTan(0.5*height/distance),1,m,M,
            P.infinity ? (0,0) : offset,(0,0),inverse(t)*s,s,
-           L.background(),L.position,L.diffuse,L.specular,false);
+           L.background(),L.position,L.diffuse,$(has_new_renderer(config) ? "" : "L.specular,")false);
 }
 """
 
@@ -75,7 +75,7 @@ function start!(renderer::Renderer)
     write(
         joinpath(renderer.dir, "server.asy"), """
         $(program_header(renderer.config, :png))
-        $IMAGE_CODE
+        $(image_code(renderer.config))
         file commands=input("");
         while(true) {
           string name=commands;
@@ -88,7 +88,7 @@ function start!(renderer::Renderer)
         }
         """
     )
-    cmd = Cmd(`$(renderer.config.asy) -noView -f png -iconify server.asy`; dir = renderer.dir, ignorestatus = true)
+    cmd = Cmd(`$(renderer.config.asy) -noView -f png $(image_flags(renderer.config)) server.asy`; dir = renderer.dir, ignorestatus = true)
     renderer.output = output = Pipe()
     renderer.process = try
         open(pipeline(cmd; stdout = output, stderr = output), "w")

@@ -5,6 +5,7 @@ using LinearAlgebra
 import GeometryBasics
 using GeometryBasics: Point2d, Point3d, Rect3f, Vec2d, Vec3d
 using AsymptoteMakie.Colors: alpha, red
+using Base.CoreLogging: NullLogger, with_logger
 
 # Set ASY to the executable to also run Asymptote, e.g. ASY=/path/to/asy
 const ASY = get(ENV, "ASY", something(Sys.which("asy"), ""))
@@ -23,6 +24,21 @@ end
 
 bernstein(t) = ((1 - t)^3, 3t * (1 - t)^2, 3t^2 * (1 - t), t^3)
 evaluate(C, u, v) = sum(bernstein(u)[a] * bernstein(v)[b] * C[a, b] for a in 1:4, b in 1:4)
+
+# Opens a page in a browser, see `browser_checks.js`. Returns the numbers it reports, and its errors.
+const BROWSER = something(Sys.which("google-chrome"), Sys.which("chromium"), Sys.which("chromium-browser"), "")
+function browse(html)
+    return mktempdir() do dir
+        path = joinpath(dir, "page.html")
+        script = read(joinpath(@__DIR__, "browser_checks.js"), String)
+        write(path, replace(html, "</body>\n</html>" => "<script>$script</script></body>\n</html>"))
+        flags = `--headless=new --no-sandbox --no-first-run --user-data-dir=$dir/user --use-angle=swiftshader --enable-unsafe-swiftshader`
+        page = read(pipeline(`$BROWSER $flags --window-size=500,400 --virtual-time-budget=20000 --dump-dom file://$path`; stderr = devnull), String)
+        m = match(r"<pre id=\"result\">(.*?) errors=(\d+) (.*?)</pre>"s, page)
+        isnothing(m) && return Dict{String, Float64}(), "no result"
+        return Dict(String(first(x)) => parse(Float64, last(x)) for x in split.(split(m[1]), '=')), m[3]
+    end
+end
 
 # Accepts the same output as the plot pane of VS Code
 struct PlotPane <: AbstractDisplay end
@@ -581,14 +597,18 @@ Base.display(::PlotPane, x) = (PANE[] = sprint(show, MIME("juliavscode/html"), x
         info = AsymptoteMakie.SceneInfo(ax.scene, ax)
         config(; kw...) = Makie.merge_screen_config(AsymptoteMakie.ScreenConfig, Dict{Symbol, Any}(kw))
         dull, glossy = config(tolerance = 0.1), config(specular = 0.4)
-        html = "<script>" * join(first.(values(AsymptoteMakie.viewer_patches(dull))))
-        patch(html, config) = String(AsymptoteMakie.patch_viewer(html, AsymptoteMakie.Context(info, config, :html)))
+        # what is left of the viewer is enough for these changes
+        needed = (:tolerance, :lighting, :shading, :position)
+        html = "<script>" * join(first(AsymptoteMakie.viewer_patches(dull)[k]) for k in needed)
+        patch(html, config) = with_logger(() -> String(AsymptoteMakie.patch_viewer(html, AsymptoteMakie.Context(info, config, :html))), NullLogger())
         @test occursin("0.1*Math.hypot(", patch(html, dull)) && occursin("roughness == 0.0", patch(html, dull))
-        @test occursin("alignObject(t,", patch(html, dull))
         # the glossy look keeps Asymptote's shading
         @test occursin("color=makieShade(", patch(html, dull)) && !occursin("color=makieShade(", patch(html, glossy))
-        patches = keys(AsymptoteMakie.viewer_patches(dull))
-        @test_logs ((:warn, Regex("adjust the $name ")) for name in patches)... patch("", dull)
+        # one warning with everything that is missing, but animations would not work at all
+        context_(; kw...) = AsymptoteMakie.Context(info, dull, :html; kw...)
+        @test_logs (:warn, r"different \(controls, .*orientation.*\)") AsymptoteMakie.patch_viewer("", context_())
+        motion = AsymptoteMakie.Motion(info, Set{Any}(), Dict{UInt64, Tuple{Int, Matrix{RGBf}}}())
+        @test_throws r"HTML animations do not work with this version of Asymptote" AsymptoteMakie.patch_viewer("", context_(; motion))
         @test occursin("specularpen=gray(0.2),shininess=0.75,fresnel0=0.04", source(fig; specular = 0.4))
         @test_throws ArgumentError config(specular = -1)
 
@@ -788,10 +808,10 @@ Base.display(::PlotPane, x) = (PANE[] = sprint(show, MIME("juliavscode/html"), x
             for extension in ("mp4", "gif")
                 @test filesize(record(a -> (ax.azimuth = a), fig, joinpath(dir, "a.$extension"), (0.1, 0.5))) > 0
             end
-            calls = count(==('\n'), read(log, String))
+            calls = count(!contains("--version"), eachline(log))
             @test calls == 6 # one to find the shaders, two for each figure size and one for each video
             save(joinpath(dir, "a.pdf"), fig)
-            @test Sys.iswindows() || all(contains("-iconify"), eachline(log))
+            @test Sys.iswindows() || all(l -> contains(l, "-iconify") || l == "--version", eachline(log))
 
             # shaders: a sphere with `overdraw` is visible through a larger one, and a point light only reaches one side
             lit = LScene(Figure(size = (200, 200))[1, 1]; show_axis = false, scenekw = (; lights = [AmbientLight(RGBf(0, 0, 0)), PointLight(RGBf(1, 1, 1), Vec3f(0, 0, 5))]))
@@ -883,7 +903,8 @@ Base.display(::PlotPane, x) = (PANE[] = sprint(show, MIME("juliavscode/html"), x
             ax = Axis3(fig[1, 1]; title = "fixed")
             surface!(ax, 1:8, 1:8, [sin(x) * cos(y) for x in 1:8, y in 1:8])
             position = Observable(Point3f(3))
-            meshscatter!(ax, @lift([$position]); markersize = 0.3)
+            # a true sphere is stored as such, while newer versions of Asymptote need 128 patches for an ellipsoid
+            meshscatter!(ax, @lift([$position]); markersize = 0.3, transform_marker = false)
             animation = record_html(x -> (position[] = Point3f(x, 3, 1)), fig, (2, 3, 4, 2); framerate = 5, loop = false)
             @test animation isa AsymptoteMakie.HTMLAnimation
             info, codes = contents(animation.html)
@@ -893,7 +914,7 @@ Base.display(::PlotPane, x) = (PANE[] = sprint(show, MIME("juliavscode/html"), x
             @test length(codes[2]) < length(codes[1]) / 5 && length(codes[4]) < length(codes[2])
             @test all(c -> isnothing(camera(c)), codes[1:4]) && allequal(zoom.(codes[1:4]))
             if !Sys.iswindows()
-                calls = readlines(log)
+                calls = filter(!=("--version"), readlines(log))
                 @test length(calls) == 3 # equal frames are only drawn once
                 @test all(contains("-noView -f html"), calls) # without any window
             end
@@ -942,6 +963,45 @@ Base.display(::PlotPane, x) = (PANE[] = sprint(show, MIME("juliavscode/html"), x
             @test_throws ArgumentError record_html(io -> nothing, fig)
             @test_throws ArgumentError record_html(i -> i == 2 && Axis3(fig[1, 3]), fig, 1:2)
             @test_throws ErrorException record_html(identity, fig, 1:2; preamble = "syntax error")
+        end
+        @testset "In a browser" begin
+            AsymptoteMakie.activate!(asy = ASY)
+            # all changes to the viewer fit to this version of Asymptote
+            config(; kw...) = Makie.merge_screen_config(AsymptoteMakie.ScreenConfig, Dict{Symbol, Any}(kw))
+            info = AsymptoteMakie.SceneInfo(LScene(Figure()[1, 1]).scene, nothing)
+            html = String(AsymptoteMakie.run_asymptote(AsymptoteMakie.asymptote_code(info, config(), :html), config(), :html; patch = false))
+            viewer = html[AsymptoteMakie.viewer_script(html)]
+            names = AsymptoteMakie.viewer_names(viewer)
+            @test issetequal(keys(names), string.(keys(AsymptoteMakie.VIEWER_NAMES)))
+            for c in (config(), config(specular = 0.3)), (_, change) in pairs(merge(AsymptoteMakie.viewer_patches(c), AsymptoteMakie.ANIMATION_PATCHES))
+                @test !isnothing(AsymptoteMakie.change_viewer(viewer, change, names))
+            end
+            @test !isnothing(AsymptoteMakie.image_shaders(config()))
+
+            fig = Figure(size = (400, 300))
+            ax = LScene(fig[1, 1]; show_axis = false)
+            xs = range(-2, 2, 8)
+            surface!(ax, xs, xs, [sin(x) * cos(y) for x in xs, y in xs]; label = "surface")
+            mesh!(ax, Rect3f(Point3f(-1, -1, 1), Vec3f(1)); color = repeat([:red, :green, :blue], 8))
+            position = Observable(Point3f(0, 0, 2))
+            meshscatter!(ax, @lift([$position]); markersize = 0.5, color = :purple)
+            axislegend(ax)
+            if isempty(BROWSER)
+                @info "HTML files are only opened if Chrome or Chromium is installed."
+            else
+                path = joinpath(mktempdir(), "a.html")
+                save(path, fig)
+                seen, errors = browse(read(path, String))
+                @test isempty(errors)
+                @test seen["colored"] > 0.05
+                @test seen["drag"] > 0.1 && seen["reset"] < 0.01
+                @test seen["hide"] > 0.1 && seen["show"] < 0.01
+                seen, errors = browse(record_html(x -> (position[] = Point3f(x, 0, 2)), fig, (0, 1.5); autoplay = false).html)
+                @test isempty(errors)
+                @test seen["colored"] > 0.05
+                @test seen["next"] > 0.02 && seen["back"] < 0.01
+                @test seen["drag"] > 0.1 && seen["reset"] < 0.01
+            end
         end
         @testset "Asymptote" begin
             AsymptoteMakie.activate!(asy = ASY)

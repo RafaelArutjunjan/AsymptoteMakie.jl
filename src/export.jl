@@ -64,7 +64,7 @@ function scene_code(info::SceneInfo, config::ScreenConfig, format::Symbol; title
     )
     print(io, "currentlight=", light_code(ctx), ";\n")
     background(info) == RGBf(1, 1, 1) || print(io, "currentlight.background=", asy(background(info)), ";\n")
-    format === :png || print(io, viewport_code(info; distance = isnothing(motion) ? 0.6 : 1.0)) # see `IMAGE_CODE`
+    format === :png || print(io, viewport_code(info; distance = isnothing(motion) ? 0.6 : 1.0)) # see `image_code`
     # Orthographic views are centered on everything that is drawn. With this, it is nearly always the same point.
     isnothing(motion) || !info.orthographic || print(io, viewport_code(info, 3))
     isnothing(info.axis) || draw_axis(ctx, info.axis; title)
@@ -103,7 +103,7 @@ function program_header(config::ScreenConfig, format::Symbol)
     import three;
     $(v3d_pdf && !config.interactive ? READ_ONLY_CODE : "")
     $(config.preamble)
-    """ * TEXT_CODE * CURVE_CODE * COLORED_TRIANGLES_CODE
+    """ * TEXT_CODE * CURVE_CODE * colored_triangles_code(config)
 end
 
 # The program for one or several scenes. They are placed on a page with the size of the figure if there are several
@@ -128,6 +128,38 @@ asymptote_code(info::SceneInfo, args...; kw...) =
 missing_asymptote(config) = "Could not start Asymptote with $(config.asy). Install it, or set its path with " *
     "`AsymptoteMakie.activate!(asy = \"/path/to/asy\")`."
 
+# The version of each executable that was used
+const VERSIONS = Dict{Any, VersionNumber}()
+const VERSIONS_LOCK = ReentrantLock()
+
+# The version of Asymptote, or `nothing` if it does not start
+function asy_version(config::ScreenConfig)
+    return lock(VERSIONS_LOCK) do
+        haskey(VERSIONS, config.asy) && return VERSIONS[config.asy]
+        output = IOBuffer()
+        try
+            run(pipeline(ignorestatus(`$(config.asy) --version`); stdout = output, stderr = output))
+        catch e
+            e isa Base.IOError || rethrow()
+            return nothing
+        end
+        m = match(r"version (\d+)\.(\d+)", String(take!(output)))
+        return isnothing(m) ? nothing : (VERSIONS[config.asy] = VersionNumber(parse(Int, m[1]), parse(Int, m[2])))
+    end
+end
+
+# Version 3.12 has a new renderer. Without Asymptote, code is written for older versions.
+has_new_renderer(config::ScreenConfig) = something(asy_version(config), v"3.4") >= v"3.12"
+
+function supported_versions(config)
+    v = asy_version(config)
+    return "AsymptoteMakie was tested with Asymptote 3.04, 3.09 and 3.16" * (isnothing(v) ? "." : ", and this is $(v.major).$(lpad(v.minor, 2, '0')).")
+end
+
+# Asymptote draws bitmaps with OpenGL, which needs a window before version 3.12. This one stays minimized. The shaders in
+# `shading.jl` are for OpenGL, so newer versions must not use Vulkan.
+image_flags(config::ScreenConfig) = has_new_renderer(config) ? ["-iconify", "-offscreen", "-novulkan"] : ["-iconify"]
+
 function asymptote_error(message)
     hint = occursin("libglut", message) ?
         "\nAsymptote needs the freeglut library. Install it with your system's package manager." : ""
@@ -151,8 +183,8 @@ function run_asymptote((code, ctx), config::ScreenConfig, format::Symbol, files 
         flags = ["-noView", "-f", String(format), "-render=$(config.render)"]
         # Embeds the WebGL viewer, so that files work without internet and its tolerance can be set
         format === :html && push!(flags, "-offline")
-        # The preview image is drawn with OpenGL, which needs a window. This one stays minimized.
-        format === :pdf && push!(flags, "-iconify")
+        # for the preview image
+        format === :pdf && append!(flags, image_flags(config))
         cmd = Cmd(`$(config.asy) $flags -o figure figure.asy`; dir, ignorestatus = true)
         log = IOBuffer()
         ok = try
@@ -169,29 +201,6 @@ function run_asymptote((code, ctx), config::ScreenConfig, format::Symbol, files 
         end
         return read(output)
     end
-end
-
-# Changes to the code of Asymptote's WebGL viewer, as pairs of old => new text:
-# * It splits patches until they are flat to within 0.75 pixels. This number is fixed in its code, and
-#   patches are only split again once the zoom has changed by a factor of 1.5.
-# * Objects are shaded like in Makie, see `shading.jl`. The glossy look (`specular > 0`) keeps Asymptote's shading.
-# * Vertex colors are always lit. Objects without shading can be recognized by a roughness of 0.
-# * Objects can only face the viewer or be fixed in space. Labels of axes and flat arrow tips are also
-#   turned until they are parallel to their axis or arrow, see `tagged_material`. Labels keep their distance
-#   from the middle of the axis on the screen. A `textlabel` is moved in front of everything else.
-# * It keeps its state in the top window, which is not accessible in VS Code, see `WINDOW_SCRIPT`.
-function viewer_patches(config::ScreenConfig)
-    return (
-        # for the buttons in `compose_html`
-        controls = "function Oe(){" => "function Oe(){window.asyReset=yt;window.asyRedraw=() => {U=!0;Oe()};",
-        legend = "for(const t of h)t.render()" => "for(const t of h)window.asyHidden(c[t.MaterialIndex])||t.render()",
-        tolerance = ".75*Math.hypot(" => "$(asy(config.tolerance))*Math.hypot(",
-        viewer_shader_patches(config)...,
-        # every redraw would start another endless loop
-        loop = "Ne(),requestAnimationFrame(_e)" => "Ne()",
-        orientation = "T(t){let e=this.c[0]" =>
-            "T(t){t=window.alignObject(t,this.c,this.controlpoints,c[this.MaterialIndex].fresnel0,A,I);let e=this.c[0]",
-    )
 end
 
 # `alignObject` gets a point `v` of an object with the given center and control points. Everything is in the
@@ -310,33 +319,6 @@ function orientation_script(ctx::Context)
     })();
     </script>
     """
-end
-
-# The page around the 3D view (see `compose_html`) is always accessible.
-const WINDOW_SCRIPT = """
-<script>
-window.asyTop=(function() {
-  try {
-    return window.top.document ? window.top : window.parent;
-  } catch(e) {
-    return window.parent;
-  }
-})();
-</script>
-"""
-
-function patch_viewer(html::String, ctx::Context)
-    animated = !isnothing(ctx.motion)
-    for (name, patch) in pairs(animated ? merge(viewer_patches(ctx.config), ANIMATION_PATCHES) : viewer_patches(ctx.config))
-        if count(first(patch), html) == 1
-            html = replace(html, patch)
-        else
-            @warn "Could not adjust the $name of Asymptote's WebGL viewer, this version is not supported." maxlog = 1 _id = name
-        end
-    end
-    animated || (html = rescale_lights(html, ctx))
-    html = replace(html, "window.top." => "window.asyTop.")
-    return Vector{UInt8}(replace(html, "<script>" => WINDOW_SCRIPT * orientation_script(ctx) * "<script>"; count = 1))
 end
 
 render(root::Scene, figlike, config::ScreenConfig, format::Symbol; axis = nothing) =

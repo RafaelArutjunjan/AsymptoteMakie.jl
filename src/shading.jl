@@ -24,8 +24,9 @@ vec3 makieLight(vec3 light,vec3 L,vec3 V,vec3 N,vec3 diff,vec3 spec,vec2 paramet
 }
 vec3 makieShade(vec3 X,vec3 V,vec3 N,vec3 base,vec3 spec,float rough,vec3 diff,float style) {
   // style: see `material`
+  // the number can be slightly too small after the interpolation between vertices
   style=-style-1.0;
-  float k=floor(style/16.0);
+  float k=floor(style/16.0+0.001);
   style -= 16.0*k;
   bool flat_=style > 7.9;
   vec2 parameters=vec2(1.0/rough-1.0,flat_ ? style-8.0 : style);
@@ -33,7 +34,9 @@ vec3 makieShade(vec3 X,vec3 V,vec3 N,vec3 base,vec3 spec,float rough,vec3 diff,f
   if(flat_) return base;
   vec3 color=LIGHTS[0].direction*base;
   diff *= 4.0*base;
-  for(int i=0; i < (nlights-1)/3; ++i) {
+  // WebGL needs a constant limit
+  for(int i=0; i < (Nlights-1)/3; ++i) {
+    if(i >= (nlights-1)/3) break;
     vec3 p=LIGHTS[3*i+1].direction,light=LIGHTS[3*i+1].color;
     vec3 u=LIGHTS[3*i+2].direction,a=LIGHTS[3*i+2].color;
     vec3 v=LIGHTS[3*i+3].direction,type=LIGHTS[3*i+3].color;
@@ -74,6 +77,10 @@ vec4 makieDepth(vec4 p,float code) {
   return p;
 }
 """
+# for shaders with a variable that tells if the view is orthographic
+depth_code_with_uniform() = replace(
+    DEPTH_CODE, "PERSPECTIVE" => "float scale=-length(row);\nif(!orthographic) {$(replace(PERSPECTIVE_DEPTH, ",scale=" => ";scale="))}"
+)
 const PERSPECTIVE_DEPTH = "float a=dot(row,vec3(viewMat[0][2],viewMat[1][2],viewMat[2][2])),scale=projViewMat[3][2]-a*viewMat[3][2];"
 const OVERDRAW = 1000.0
 
@@ -363,21 +370,24 @@ end
 const IMAGE_SHADERS = Dict{Any, Union{Nothing, NTuple{2, String}}}()
 const IMAGE_SHADERS_LOCK = ReentrantLock()
 
+shader_folder(config::ScreenConfig) = has_new_renderer(config) ? "shaders/GL" : "shaders"
+
 function image_shaders(config::ScreenConfig)
     return lock(IMAGE_SHADERS_LOCK) do
         get!(IMAGE_SHADERS, config.asy) do
-            code = "write(locatefile(\"shaders/fragment.glsl\"),endl); write(locatefile(\"shaders/vertex.glsl\"),endl);"
+            folder = shader_folder(config)
+            code = "write(locatefile(\"$folder/fragment.glsl\"),endl); write(locatefile(\"$folder/vertex.glsl\"),endl);"
             paths = try
-                readlines(pipeline(Cmd(`$(config.asy) -noView -iconify -c $code`; dir = tempdir()); stderr = devnull))
+                readlines(pipeline(Cmd(`$(config.asy) -noView $(image_flags(config)) -c $code`; dir = tempdir()); stderr = devnull))
             catch e
                 e isa Union{Base.IOError, ProcessFailedException} || rethrow()
                 return nothing # drawing the image shows the error
             end
             files = length(paths) == 2 && all(isfile, paths) ? (read(paths[1], String), read(paths[2], String)) : ("", "")
-            patches = image_shader_patches(config, Matrix{RGBf}[])
+            patches = image_shader_patches(config, last(files), Matrix{RGBf}[])
             if any(((file, changes),) -> any(p -> count(first(p), file) != 1, changes), zip(files, patches))
                 @warn "Could not change the shaders of this version of Asymptote. Bitmaps have a slightly different shading, " *
-                    "without point lights, `backlight`, `matcap`, `overdraw` and `depth_shift`."
+                    "without point lights, `backlight`, `matcap`, `overdraw` and `depth_shift`. $(supported_versions(config))"
                 return nothing
             end
             return files
@@ -397,17 +407,34 @@ const DIFFUSE_WEIGHT_CODE = """
 #endif
 """
 
-function image_shader_patches(config::ScreenConfig, matcaps)
+# `original` is the vertex shader
+function image_shader_patches(config::ScreenConfig, original, matcaps)
+    is_new = has_new_renderer(config)
     shading = replace(SHADING_CODE, "LIGHTS" => "lights", "nlights" => "int(nlights)", "MATCAP_FUNCTION" => matcap_shader_code(matcaps))
     shade = config.specular > 0 ? "color += BRDF(viewDir,L)*radiance;" :
         "if(i == 0u) color=makieShade(EyePosition,viewDir,normal,Diffuse,Specular,Roughness,DIFFUSE_WEIGHT,Fresnel0);"
     fragment = (
-        "in vec3 Normal;" => "in vec3 Normal;\nin vec3 EyePosition;\nvec3 toEye(vec3 v,float w) {return v;}\n$DIFFUSE_WEIGHT_CODE$shading",
+        "in vec3 Normal;" => "in vec3 Normal;\nin vec3 EyePosition;\nvec3 toEye(vec3 v,float w) {return v;}\n$(is_new ? "#define DIFFUSE_WEIGHT emissive.rgb\n" : DIFFUSE_WEIGHT_CODE)$shading",
         "color += BRDF(viewDir,L)*radiance;" => "if(Roughness == 0.0) color=emissive.rgb+Diffuse; else $shade",
     )
-    depth = replace(
+    depth = occursin("uniform bool orthographic;", original) ? depth_code_with_uniform() : replace(
         DEPTH_CODE, "PERSPECTIVE" =>
             "\n#ifdef ORTHOGRAPHIC\nfloat scale=-length(row);\n#else\n$PERSPECTIVE_DEPTH\n#endif\n"
+    )
+    # newer versions read materials in the vertex shader
+    is_new && return fragment, (
+        "void main()" => "#ifdef NORMAL\nout vec3 EyePosition;\n$depth\n#endif\nvoid main()",
+        "Fresnel0_in=parameters[2];" => """
+        Fresnel0_in=parameters[2];
+        EyePosition=position;
+        gl_Position=makieDepth(gl_Position,parameters[1]);
+        $(config.specular > 0 ? "" : """
+        #ifdef GENERAL
+        if(material < 0) {diffuse=color; emissive.rgb=m.diffuse.rgb;}
+        #elif defined(COLOR)
+        diffuse=color;
+        emissive.rgb=m.diffuse.rgb;
+        #endif""")""",
     )
     vertex = (
         "void main()" => """
@@ -442,8 +469,8 @@ function image_shader_files(ctx::Context)
     shaders = image_shaders(ctx.config)
     isnothing(shaders) && return Pair{String, String}[]
     return [
-        "shaders/$name.glsl" => reduce(replace, changes; init = shader)
-            for (name, shader, changes) in zip(("fragment", "vertex"), shaders, image_shader_patches(ctx.config, matcap_images(ctx)))
+        "$(shader_folder(ctx.config))/$name.glsl" => reduce(replace, changes; init = shader)
+            for (name, shader, changes) in zip(("fragment", "vertex"), shaders, image_shader_patches(ctx.config, last(shaders), matcap_images(ctx)))
     ]
 end
 
@@ -455,21 +482,17 @@ function viewer_shader_patches(config::ScreenConfig)
     shading = replace(SHADING_CODE, "LIGHTS" => "Lights", "MATCAP_FUNCTION" => MATCAP_TEXTURE_CODE)
     shade = config.specular > 0 ? "color += BRDF(viewDir,L)*radiance;" :
         "if(i == 0) color=makieShade(EyePosition,viewDir,normal,diffuse.rgb,specular,roughness,emissive.rgb,fresnel0);"
-    depth = replace(DEPTH_CODE, "PERSPECTIVE" => "float scale=-length(row);\nif(!orthographic) {$PERSPECTIVE_DEPTH}")
-    depth = replace(depth, "{float a" => "{float a", ",scale=" => ";scale=")
     # see `DIFFUSE_WEIGHT_CODE`, the viewer reads materials in the vertex shader
-    parameters = "  fresnel0=parameters[2];\n#else\n  emissive=Materials[int(materialIndex)].emissive;"
+    parameters = "  fresnel0=parameters[2];\n#else\n  emissive=Materials[int(materialIndex)].emissive;\n#endif // NORMAL\n#endif // WEBGL2"
     weight = """
-    #if nlights > 0
-    #ifdef TRANSPARENT
-      if(materialIndex < 0.0) emissive.rgb=m.diffuse.rgb;
+    #if defined(TRANSPARENT) || defined(GENERAL)
+      if(nlights > 0 && materialIndex < 0.0) {diffuse=color; emissive.rgb=m.diffuse.rgb;}
     #elif defined(COLOR)
-      emissive.rgb=m.diffuse.rgb;
-    #endif
+      if(nlights > 0) {diffuse=color; emissive.rgb=m.diffuse.rgb;}
     #endif
     """
     return (
-        weight = in_string(parameters) => in_string((config.specular > 0 ? "" : weight) * parameters),
+        weight = in_string(parameters) => in_string(replace(parameters, "#else" => (config.specular > 0 ? "" : weight) * "#else")),
         lighting = "color += BRDF(viewDir,L)*radiance;" => "if(roughness == 0.0) color=emissive.rgb+diffuse.rgb;else $shade",
         shading = "float Roughness2;" => in_string("""
         float Roughness2;
@@ -477,18 +500,19 @@ function viewer_shader_patches(config::ScreenConfig)
         vec3 toEye(vec3 v,float w) {return (viewMat*vec4(v,w)).xyz;}
         $shading"""),
         position = "IN vec3 ViewPosition;" => in_string("IN vec3 ViewPosition;\nIN vec3 EyePosition;"),
-        vertexposition = "OUT vec3 ViewPosition;" => in_string("OUT vec3 ViewPosition;\nOUT vec3 EyePosition;\n$depth"),
+        vertexposition = "OUT vec3 ViewPosition;" => in_string("OUT vec3 ViewPosition;\nOUT vec3 EyePosition;\n$(depth_code_with_uniform())"),
         depth = "Normal=normalize(normal*normMat);" => in_string(
             """
             Normal=normalize(normal*normMat);
             EyePosition=(viewMat*v).xyz;
-            #ifdef TRANSPARENT
+            #if defined(TRANSPARENT) || defined(GENERAL)
             gl_Position=makieDepth(gl_Position,Materials[int(abs(materialIndex))-1].parameters[1]);
             #else
             gl_Position=makieDepth(gl_Position,Materials[int(materialIndex)].parameters[1]);
             #endif"""
         ),
-        matcap = "t.uniform1i(i.orthographicUniform,1,o.orthographic)" => "t.uniform1i(i.orthographicUniform,o.orthographic?1:0),window.bindMatcaps(t,i)",
+        matcap = r"@gl\.uniform1i\((\w+)\.orthographicUniform,(?:1,)?@asy\.orthographic\)" =>
+            s"@gl.uniform1i(\1.orthographicUniform,@asy.orthographic?1:0),window.bindMatcaps(@gl,\1)",
     )
 end
 

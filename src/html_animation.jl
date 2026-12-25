@@ -316,22 +316,23 @@ end
 # * An additional transformation of the scene, `asyCamera`.
 const ANIMATION_PATCHES = (
     # for `asyShow`, which replaces the objects
-    controls = "function Oe(){" => "function Oe(){window.asyReset=yt;window.asyRedraw=() => {U=!0;Oe()};U&&++asyEpoch;",
-    cache = "if(!U&&this.Onscreen)return void this.append();" =>
-        "if(!U&&this.Onscreen&&this.asyEpoch===asyEpoch)return asyReindex(this,asyIndex),void this.append();",
-    epoch = "this.Onscreen=!0,this.process(n)" => "this.Onscreen=!0,this.asyEpoch=asyEpoch,this.asyIndex=asyIndex,this.process(n)",
-    index = "this.setMaterialIndex(),0==this.CenterIndex" => "this.setMaterialIndex(),asyIndex=it,0==this.CenterIndex",
-    camera = "mat3.fromMat4(L,A)" => "asyCamera&&mat4.multiply(A,A,asyCamera),mat3.fromMat4(L,A)",
-    drag = "function oe(t,e,i,n=1){" => "function oe(t,e,i,n=1){asyFollow=!1;",
-    keys = "mat4.rotate(R,R,.1,e)" => "asyFollow=!1,mat4.rotate(R,R,.1,e)",
-    home = "x=v=o.zoom0," => "x=v=o.zoom0*asyZoom,",
-    pivot = "O.z=.5*(o.minBound[2]+o.maxBound[2])" => "O.z=asyPivot",
+    controls = "function @draw(){" => "function @draw(){window.asyReset=@reset;window.asyRedraw=() => {@remesh=!0;@draw()};@remesh&&++asyEpoch;",
+    cache = "if(!@remesh&&this.Onscreen)return void this.append();" =>
+        "if(!@remesh&&this.Onscreen&&this.asyEpoch===asyEpoch)return asyReindex(this,asyIndex),void this.append();",
+    epoch = "this.Onscreen=!0,this.process(" => "this.Onscreen=!0,this.asyEpoch=asyEpoch,this.asyIndex=asyIndex,this.process(",
+    index = "this.setMaterialIndex()," => "this.setMaterialIndex(),asyIndex=@index,",
+    camera = r"(@mat3\.fromMat4\([\w$]+,@view\))" => s"asyCamera&&@mat4.multiply(@view,@view,asyCamera),\1",
+    drag = r"(function [\w$]+\(t,e,\w,\w=1\)\{)" => s"\1asyFollow=!1;",
+    keys = "@mat4.rotate(@rotation,@rotation," => "asyFollow=!1,@mat4.rotate(@rotation,@rotation,",
+    home = "@lastzoom=@zoom=@asy.zoom0," => "@lastzoom=@zoom=@asy.zoom0*asyZoom,",
+    pivot = "@pivot.z=.5*(@asy.minBound[2]+@asy.maxBound[2])" => "@pivot.z=asyPivot",
     # the size of a pixel where the object is seen
-    depth = "this.Min[2]/o.maxBound[2]" => "asyDepth(this)/o.maxBound[2]",
-    reset = "function yt(){" => "function yt(){asyFollow=!0;asyCurrent&&(asyZoom=asyCurrent.zoom,asyPivot=asyCurrent.pivot,asyMotion=asyCurrent.camera,asyMove());",
-    material_count = "m=Math.min(Math.max(m,c.length),r)" => "m=Math.min(Math.max(m,asyMaterialCount),r)",
-    shared_count = "Math.min(c.length,r)>m" => "Math.min(asyMaterialCount,r)>m",
-    frames = "window.webGLStart=function(){" => replace(
+    depth_size = "this.Min[2]/@asy.maxBound[2]" => "asyDepth(this)/@asy.maxBound[2]",
+    reset = "function @reset(){" => "function @reset(){asyFollow=!0;asyCurrent&&(asyZoom=asyCurrent.zoom,asyPivot=asyCurrent.pivot,asyMotion=asyCurrent.camera,asyMove());",
+    material_count = r"@count=[\w$.]+\([\w$.]+\(@count,@materials\.length\),@limit\)" => "@count=Math.min(Math.max(@count,asyMaterialCount),@limit)",
+    shared_count = r"[\w$.]+\(@materials\.length,@limit\)>@count" => "Math.min(asyMaterialCount,@limit)>@count",
+    # Variables of this code need long names, as those of the viewer (`@name`) could be any short ones.
+    frames = r"((?:globalThis\.)?window\.webGLStart=function\(\)\{)" => SubstitutionString(replace(
         raw"""
         let asyEpoch=0,asyIndex=0,asyPool=[],asyNext=0,asyCurrent=null;
         // the camera of the animation, until the user turns the scene
@@ -339,13 +340,13 @@ const ANIMATION_PATCHES = (
         function asyMove() {
           const shift=asyCurrent.shift;
           asyCamera=asyMotion;
-          if(shift) asyCamera=mat4.translate(mat4.create(),asyMotion || mat4.create(),shift);
+          if(shift) asyCamera=@mat4.translate(@mat4.create(),asyMotion || @mat4.create(),shift);
         }
         function asyDepth(object) {
-          const K=asyCamera,a=object.Min,b=object.Max;
-          if(!K) return a[2];
-          const z=K[14]+(K[2]*(a[0]+b[0])+K[6]*(a[1]+b[1])+K[10]*(a[2]+b[2]))/2;
-          return Math.min(z,o.maxBound[2]);
+          const camera=asyCamera,low=object.Min,high=object.Max;
+          if(!camera) return low[2];
+          const depth=camera[14]+(camera[2]*(low[0]+high[0])+camera[6]*(low[1]+high[1])+camera[10]*(low[2]+high[2]))/2;
+          return Math.min(depth,@asy.maxBound[2]);
         }
         function asyReindex(object,index) {
           const step=index-object.asyIndex;
@@ -356,19 +357,19 @@ const ANIMATION_PATCHES = (
         }
         window.asyFrames=[];
         window.asyAddMaterials=(first,add) => {
-          const n=c.length;
+          const count=@materials.length;
           add();
-          c.splice(n).forEach((m,k) => {c[first+k]=m;});
+          @materials.splice(count).forEach((material,number) => {@materials[first+number]=material;});
         };
-        window.asyAddCenters=(first,centers) => centers.forEach((p,k) => {o.Centers[first+k]=p;});
-        window.asyMark=() => {asyPool[asyNext++]=h; h=[];};
+        window.asyAddCenters=(first,centers) => centers.forEach((center,number) => {@asy.Centers[first+number]=center;});
+        window.asyMark=() => {asyPool[asyNext++]=@objects; @objects=[];};
         // adds the objects of a frame, whose numbers start with `first`
         window.asyLoad=(packed,first) => {
-          const shown=h;
-          h=[];
+          const shown=@objects;
+          @objects=[];
           asyNext=first;
           const size=asyUnpack(packed);
-          h=shown;
+          @objects=shown;
           return size;
         };
         window.asyUnload=(frame,first,last) => {
@@ -376,28 +377,28 @@ const ANIMATION_PATCHES = (
           delete asyFrames[frame];
         };
         window.asyShow=frame => {
-          const f=asyFrames[frame];
-          h=[];
-          for(let k=0;k < f.runs.length;k+=2)
-            for(let i=f.runs[k];i < f.runs[k+1];++i) for(const object of asyPool[i]) h.push(object);
-          asyCurrent=f;
-          if(f.lights) {l.length=0; f.lights();}
-          o.background=f.background;
-          asyOrientation(...f.orientation);
-          for(const buffer of [K,Z,Q,J,tt,et]) buffer.rendered=!1;
+          const next=asyFrames[frame];
+          @objects=[];
+          for(let run=0;run < next.runs.length;run+=2)
+            for(let number=next.runs[run];number < next.runs[run+1];++number) for(const object of asyPool[number]) @objects.push(object);
+          asyCurrent=next;
+          if(next.lights) {@lights.length=0; next.lights();}
+          @asy.background=next.background;
+          asyOrientation(...next.orientation);
+          for(const buffer of [@buffers]) buffer.rendered=!1;
           if(asyFollow) {
-            v*=f.zoom/asyZoom;
-            asyZoom=f.zoom;
-            asyMotion=f.camera;
-            O.z=asyPivot=f.pivot;
-            ne();
+            @zoom*=next.zoom/asyZoom;
+            asyZoom=next.zoom;
+            asyMotion=next.camera;
+            @pivot.z=asyPivot=next.pivot;
+            @limitzoom();
           }
           asyMove();
-          Pe();
-          Oe();
+          @project();
+          @draw();
         };
         """, r"\n\s*//[^\n]*" => ""
-    ) * "window.webGLStart=function(){",
+    ) * "\\1"),
 )
 
 const PLAYER_STYLE = """

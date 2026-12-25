@@ -88,7 +88,7 @@ void curve(picture pic=currentpicture, path3 g, material m, light light=nolight)
 """
 
 # Asymptote replaces the material of triangles with vertex colors by their mean color, which also changes the shading.
-const COLORED_TRIANGLES_CODE = """
+colored_triangles_code(config::ScreenConfig) = """
 void coloredtriangles(picture pic=currentpicture, triple[] v, int[][] vi, triple[] n, int[][] ni, material m, pen[] p,
                       int[][] pi, light light=currentlight) {
   pic.add(new void(frame f, transform3 t, picture pic, projection P) {
@@ -107,7 +107,7 @@ void coloredtriangles(picture pic=currentpicture, triple[] v, int[][] vi, triple
       if(prc()) draw(f,V,vi,N,Ni,m,p,pi,light);
       else {
         material M=material(m,light);
-        draw(f,V,vi,O,N,Ni,M.p,M.opacity,M.shininess,M.metallic,M.fresnel0,p,pi,Embedded.type);
+        draw(f,V,vi,O,N,Ni,M.p,M.opacity,M.shininess,M.metallic,M.fresnel0,$(has_new_renderer(config) ? "M.lightOn," : "")p,pi,Embedded.type);
       }
     }
     if(pic != null) for(int[] vii : vi) for(int i : vii) pic.addPoint(project(V[i],P));

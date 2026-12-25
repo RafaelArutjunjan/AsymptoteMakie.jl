@@ -58,7 +58,10 @@ Pkg.add(url = "https://github.com/RafaelArutjunjan/AsymptoteMakie.jl")
 ```
 
 Asymptote must be installed separately. It is part of TeX Live and available from
-[its website](https://asymptote.sourceforge.io). The package was developed with version 3.04. If `asy` is not on your `PATH`:
+[its website](https://asymptote.sourceforge.io). The package is tested with the versions 3.04 (TeX Live 2025), 3.09 (TeX Live 2026)
+and 3.16. It changes the code of Asymptote's WebGL viewer, so a much newer version may not work. A warning or an error tells you if that is the case.
+
+If `asy` is not on your `PATH`:
 
 ```julia
 AsymptoteMakie.activate!(asy = "/path/to/asy")

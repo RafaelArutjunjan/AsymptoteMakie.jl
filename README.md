@@ -6,7 +6,7 @@ A [Makie](https://docs.makie.org) backend that saves 3D figures as smooth **geom
 
 AsymptoteMakie is primarily designed to output two kinds of files:
 
-- **PDF with embedded 3D model** (PRC or V3D): an exact 3D figure for papers, reports and slides, which can be rotated in Adobe Reader (PRC) or [Okular with a plugin](https://github.com/vectorgraphics/Okular-v3d-Plugins) (V3D). With PRC, pdf viewers without 3D functionality show a rasterized preview image instead. With V3D, they leave the 3D view empty. See [which format to choose](https://RafaelArutjunjan.github.io/AsymptoteMakie.jl/dev/pdf/).
+- **PDF with embedded 3D model** (PRC or V3D): an exact 3D figure for papers, reports and slides, which can be rotated in Adobe Reader (PRC) or [Okular with a plugin](https://github.com/vectorgraphics/Okular-v3d-Plugins) (V3D). With PRC, pdf viewers without 3D functionality show a rasterized preview image instead. With V3D, they leave the 3D view empty, unless the file was written with Asymptote 3.14 or newer. See [which format to choose](https://RafaelArutjunjan.github.io/AsymptoteMakie.jl/dev/pdf/).
 - **Interactive HTML**: a single file that can be rotated and zoomed in any browser, offline and without Julia. Better suited for everyday interactive work in IDEs.
 
 ## Why _another_ backend?
@@ -35,14 +35,14 @@ using Pkg
 Pkg.add(url = "https://github.com/RafaelArutjunjan/AsymptoteMakie.jl")
 ```
 
-[Asymptote](https://asymptote.sourceforge.io) must be installed separately (developed with version 3.04; it comes with TeX Live). If `asy`
+[Asymptote](https://asymptote.sourceforge.io) must be installed separately (it comes with TeX Live; tested with versions 3.04, 3.09 and 3.16). If `asy`
 is not on your `PATH`:
 
 ```julia
 AsymptoteMakie.activate!(asy = "/path/to/asy")
 ```
 
-Asymptote needs a window for bitmaps and PDF files. It stays minimized in the background.
+Before version 3.12, Asymptote needs a window for bitmaps and PDF files. It stays minimized in the background.
 
 ## Output formats
 

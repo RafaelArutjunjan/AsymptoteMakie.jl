@@ -11,7 +11,7 @@ cd(mktempdir())
 |---|---|---|
 | `.html` | self-contained page with everything | in every browser |
 | `.pdf` | 3D model in the PRC format, and an image of it for other viewers | in Adobe Reader |
-| `.pdf` with `pdf_mode = :v3d` | 3D model in the V3D format, without an image for other viewers | in [Okular with a plugin](https://github.com/vectorgraphics/Okular-v3d-Plugins) |
+| `.pdf` with `pdf_mode = :v3d` | 3D model in the V3D format, with an image for other viewers only since Asymptote 3.14 | in [Okular with a plugin](https://github.com/vectorgraphics/Okular-v3d-Plugins) |
 | `.png`, `.jpg` | image | |
 | `.svg`, `.eps` | vector graphics, only for figures without 3D axes | |
 | `.v3d`, `.asy` with [`export_asymptote`](@ref) | one 3D axis without 2D content, for Asymptote | in Asymptote's viewer |
@@ -23,7 +23,7 @@ save("figure.html", fig; tolerance = 0.2)
 AsymptoteMakie.activate!(tolerance = 0.2)
 ```
 
-Asymptote needs a screen for images and PDF files, because it draws them with OpenGL. Its window stays minimized. HTML files do not need one.
+Asymptote draws images and PDF files with OpenGL. Before version 3.12, it needs a screen for this, where its window stays minimized. HTML files never need one.
 
 ### HTML files
 

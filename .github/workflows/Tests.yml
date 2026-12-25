@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   test:
-    name: Julia ${{ matrix.version }}
+    name: Julia ${{ matrix.version }}, TeX Live ${{ matrix.texlive }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -28,9 +28,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version:
-          - "1.10" # the oldest supported version
-          - "1"
+        include:
+          # the oldest supported versions, with Asymptote 3.04
+          - version: "1.10"
+            texlive: 2025
+            repository: https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final
+          - version: "1"
+            texlive: 2025
+            repository: https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final
+          # Asymptote 3.09. Once there is a TeX Live 2027, this one moves to the historic archive like above.
+          - version: "1"
+            texlive: 2026
+            repository: https://mirrors.ctan.org/systems/texlive/tlnet
     steps:
       - uses: actions/checkout@v4
 
@@ -46,8 +55,8 @@ jobs:
       - name: Install TeX Live and Asymptote
         uses: zauguin/install-texlive@v4
         with:
-          texlive_version: 2025
-          repository: https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final
+          texlive_version: ${{ matrix.texlive }}
+          repository: ${{ matrix.repository }}
           packages: >
             scheme-basic collection-latexrecommended asymptote media9 ocgx2 animate zref
 
@@ -57,6 +66,7 @@ jobs:
           asy --version
           pdflatex --version
           node --version
+          google-chrome --version
 
       - uses: julia-actions/setup-julia@v2
         with:

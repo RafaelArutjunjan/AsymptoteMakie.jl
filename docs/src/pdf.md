@@ -37,8 +37,8 @@ save("figure.pdf", fig; pdf_mode = :v3d)     # 3D model in the V3D format
 | Viewer | `pdf_mode = :prc` (default) | `pdf_mode = :v3d` |
 |---|---|---|
 | Adobe Reader and Acrobat on Windows and macOS | can be rotated and zoomed, after 3D content was allowed | not supported |
-| Okular with the V3D plugin | preview image | can be rotated and zoomed |
-| Browsers and most other viewers | preview image | **empty space** instead of the 3D axes |
+| Okular with the V3D plugin | preview image, or can be rotated with the [fork](@ref "Viewing V3D files in Okular") | can be rotated and zoomed |
+| Browsers and most other viewers | preview image | preview image with Asymptote 3.14 or newer, otherwise **empty space** instead of the 3D axes |
 
 In all of them, everything that is not a 3D axis, such as titles, legends and colorbars, is shown as vector graphics.
 
@@ -48,12 +48,12 @@ The two formats also store different things:
 |---|---|---|
 | Shape of surfaces | exact Bézier patches | exact Bézier patches |
 | Colors of a `surface` | one color for each patch, the mean of its corners | smooth transitions between the points |
-| Preview image | yes, with the resolution `render` | no |
+| Preview image | yes, with the resolution `render` | only with Asymptote 3.14 or newer |
 | Rotation can be turned off | no | yes, with `interactive = false` |
 
 With PRC, a surface with few points and a colormap can therefore look like a mosaic of patches once the 3D view is activated, although the
 preview image is smooth. More points make this less visible. This is a limit of the format, see the
-[manual of Asymptote](https://asymptote.sourceforge.io/doc/three.html), which calls PRC a legacy format. V3D files of small figures are much smaller, as they have no preview image.
+[manual of Asymptote](https://asymptote.sourceforge.io/doc/three.html), which calls PRC a legacy format. V3D files of small figures are much smaller if they have no preview image.
 
 ### Adobe Reader
 
@@ -70,6 +70,7 @@ The branch [`feature/dev` of this fork](https://github.com/RafaelArutjunjan/Okul
 - draws smooth edges instead of jagged ones,
 - rotates figures faster when they are zoomed in,
 - fixes meshes that were drawn in black,
+- also shows PRC models, so the default format can be rotated in Okular as well,
 - respects `interactive = false`, which keeps the view fixed but still draws it sharply at every zoom,
 - plays the animations of [`record_pdf`](@ref) more smoothly.
 
@@ -77,7 +78,7 @@ The branch has to be built from source, with the versions 25.12 and 26.04 of Oku
 
 ### Preview image
 
-Browsers and most other viewers do not know 3D content. For PRC files, they show the **preview image**, which Asymptote draws with `render = 4` pixels per point
+Browsers and most other viewers do not know 3D content. For PRC files, and V3D files from Asymptote 3.14 or newer, they show the **preview image**, which Asymptote draws with `render = 4` pixels per point
 (576 dots per inch) by default. It is sharp, but a picture, and makes up most of the size of small files. A lower value of `render` makes them smaller.
 
 !!! warning "Including the file in a LaTeX document"
